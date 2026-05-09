@@ -1,0 +1,3231 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Billo — Premium Invoice Platform for Freelancers &amp; Agencies</title>
+<meta content="Billo is a modern invoice platform built for Nigerian freelancers, agencies, and startups." name="description"/>
+<meta content="#0a0a0a" name="theme-color"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<!-- Firebase -->
+<script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import {
+      getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+      createUserWithEmailAndPassword, signOut, GoogleAuthProvider,
+      signInWithPopup, updateProfile, sendPasswordResetEmail
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+
+    //  FIREBASE CONFIG 
+    // Replace with your own Firebase project config
+    const firebaseConfig = {
+  apiKey: "AIzaSyD8oL6P9aJUGGnUsgT01AQE-R0ZarVmaik",
+  authDomain: "beelvoice-1d47f.firebaseapp.com",
+  databaseURL: "https://beelvoice-1d47f-default-rtdb.firebaseio.com",
+  projectId: "beelvoice-1d47f",
+  storageBucket: "beelvoice-1d47f.firebasestorage.app",
+  messagingSenderId: "523056477909",
+  appId: "1:523056477909:web:52c42f90498cc5f948d45c",
+  measurementId: "G-P3Z4MJPN4T"
+};
+    const app      = initializeApp(firebaseConfig);
+    const auth     = getAuth(app);
+    const gProvider = new GoogleAuthProvider();
+
+    // Expose to window for non-module handlers
+    window._billoAuth = {
+      auth, gProvider,
+      signInWithEmailAndPassword, createUserWithEmailAndPassword,
+      signOut, signInWithPopup, updateProfile, sendPasswordResetEmail,
+      onAuthStateChanged,
+    };
+
+    // Auth state observer — drives all routing
+    onAuthStateChanged(auth, user => {
+      window._billoCurrentUser = user;
+      if (typeof window.handleAuthStateChange === 'function') {
+        window.handleAuthStateChange(user);
+      }
+    });
+  </script>
+<style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0c0c0e;
+      --surface: #111114;
+      --surface2: #18181c;
+      --border: #222228;
+      --border2: #2e2e38;
+      --text: #f0f0f2;
+      --text2: #8b8b99;
+      --text3: #55555f;
+      --accent: #e8e8f0;
+      --accent-dim: #2a2a35;
+      --green: #22c55e;
+      --green-dim: #14532d22;
+      --amber: #f59e0b;
+      --amber-dim: #78350f22;
+      --red: #ef4444;
+      --red-dim: #7f1d1d22;
+      --blue: #3b82f6;
+      --blue-dim: #1e3a5f44;
+      --radius: 8px;
+      --radius-lg: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+      --shadow-lg: 0 10px 40px rgba(0,0,0,0.5);
+      --transition: 0.15s ease;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Manrope', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .text-xs { font-size: 11px; }
+    .text-sm { font-size: 13px; }
+    .text-base { font-size: 14px; }
+    .text-lg { font-size: 16px; }
+    .text-xl { font-size: 18px; }
+    .text-2xl { font-size: 22px; }
+    .text-3xl { font-size: 28px; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .text-muted { color: var(--text2); }
+    .text-dim { color: var(--text3); }
+
+    #app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+    /*  TOPBAR  */
+    #topbar {
+      height: 52px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      flex-shrink: 0;
+      z-index: 50;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 17px; letter-spacing: -0.3px;
+      color: var(--text); text-decoration: none;
+    }
+    .logo-icon {
+      width: 28px; height: 28px;
+      background: var(--text); border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .logo-icon svg { color: var(--bg); width: 16px; height: 16px; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+    /*  BUTTONS  */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px; border-radius: var(--radius);
+      font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: 1px solid transparent;
+      transition: all var(--transition); text-decoration: none;
+      white-space: nowrap; line-height: 1;
+    }
+    .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-sm svg { width: 12px; height: 12px; }
+    .btn-lg { padding: 10px 20px; font-size: 14px; }
+
+    .btn-primary { background: var(--text); color: var(--bg); border-color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+    .btn-primary:hover { background: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(232,232,240,0.15); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary { background: var(--surface2); color: var(--text); border-color: var(--border2); }
+    .btn-secondary:hover { background: var(--accent-dim); border-color: var(--border2); transform: translateY(-1px); }
+
+    .btn-ghost { background: transparent; color: var(--text2); border-color: transparent; }
+    .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+
+    .btn-danger { background: transparent; color: var(--red); border-color: transparent; }
+    .btn-danger:hover { background: var(--red-dim); }
+
+    .btn-icon { padding: 7px; background: transparent; border-color: transparent; color: var(--text2); }
+    .btn-icon:hover { background: var(--surface2); color: var(--text); }
+    .btn-icon svg { width: 16px; height: 16px; }
+
+    /*  CONTENT AREA  */
+    #content { display: flex; flex: 1; overflow: hidden; }
+
+    /*  SIDEBAR NAV  */
+    #sidenav {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 12px 0; flex-shrink: 0; overflow-y: auto;
+    }
+    .nav-section { padding: 0 8px; margin-bottom: 4px; }
+    .nav-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.8px; color: var(--text3); padding: 8px 8px 4px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+      border-radius: var(--radius); color: var(--text2); font-size: 13px;
+      font-weight: 500; cursor: pointer; transition: all var(--transition);
+      user-select: none; position: relative;
+    }
+    .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active { background: var(--accent-dim); color: var(--text); }
+    .nav-item .badge {
+      margin-left: auto; background: var(--surface2); border: 1px solid var(--border2);
+      color: var(--text3); font-size: 10px; font-weight: 600;
+      padding: 1px 6px; border-radius: 99px; font-family: 'JetBrains Mono', monospace;
+    }
+    .nav-item.active .badge { background: var(--accent-dim); color: var(--text2); }
+    .nav-divider { height: 1px; background: var(--border); margin: 8px 8px; }
+
+    /*  MAIN PANELS  */
+    #main { flex: 1; display: flex; overflow: hidden; }
+
+    /*  DASHBOARD VIEW  */
+    #view-dashboard { flex: 1; overflow-y: auto; padding: 28px 32px; }
+    .page-header { margin-bottom: 28px; }
+    .page-title { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+    .page-sub { color: var(--text2); font-size: 13px; margin-top: 3px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px;
+      transition: border-color var(--transition);
+    }
+    .stat-card:hover { border-color: var(--border2); }
+    .stat-label { font-size: 12px; color: var(--text2); font-weight: 500; margin-bottom: 10px; }
+    .stat-value { font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 600; letter-spacing: -1px; }
+    .stat-meta { font-size: 11px; color: var(--text3); margin-top: 6px; }
+    .stat-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; }
+    .dot-green { background: var(--green); }
+    .dot-amber { background: var(--amber); }
+    .dot-red { background: var(--red); }
+    .dot-blue { background: var(--blue); }
+
+    /*  INVOICE TABLE  */
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .section-title { font-size: 15px; font-weight: 700; }
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left; padding: 11px 16px; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.6px; color: var(--text3);
+      border-bottom: 1px solid var(--border); background: var(--surface);
+    }
+    td { padding: 13px 16px; font-size: 13px; color: var(--text2); border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface2); }
+    tr { transition: background var(--transition); }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 600;
+    }
+    .status-paid { background: var(--green-dim); color: var(--green); }
+    .status-due { background: var(--amber-dim); color: var(--amber); }
+    .status-draft { background: var(--accent-dim); color: var(--text2); }
+    .status-sent { background: var(--blue-dim); color: var(--blue); }
+
+    /*  INVOICE BUILDER VIEW  */
+    #view-builder { flex: 1; display: flex; overflow: hidden; }
+
+    /* FORM PANEL */
+    #form-panel {
+      width: 360px; background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto; flex-shrink: 0;
+      display: flex; flex-direction: column;
+    }
+    .form-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+      position: sticky; top: 0; background: var(--surface); z-index: 10;
+    }
+    .form-header-title { font-weight: 700; font-size: 14px; }
+    .form-body { padding: 20px; flex: 1; }
+    .form-section { margin-bottom: 24px; }
+    .form-section-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.8px; color: var(--text3); margin-bottom: 12px;
+    }
+
+    /* INPUTS */
+    .field { margin-bottom: 12px; }
+    .field-row { display: flex; gap: 10px; }
+    .field-row .field { flex: 1; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 5px; }
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    input[type="email"],
+    textarea, select {
+      width: 100%; background: var(--bg); border: 1px solid var(--border2);
+      border-radius: var(--radius); color: var(--text);
+      font-family: 'Manrope', sans-serif; font-size: 13px;
+      padding: 8px 11px; transition: all var(--transition); outline: none;
+    }
+    input[type="number"] { font-family: 'JetBrains Mono', monospace; }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--text3);
+      box-shadow: 0 0 0 3px rgba(240,240,242,0.05);
+    }
+    input.error, textarea.error, select.error {
+      border-color: var(--red) !important;
+      box-shadow: 0 0 0 3px rgba(239,68,68,0.1) !important;
+    }
+    .field-error { font-size: 11px; color: var(--red); margin-top: 4px; display: none; }
+    .field-error.visible { display: block; }
+    input::placeholder, textarea::placeholder { color: var(--text3); }
+    textarea { resize: vertical; min-height: 70px; }
+    select { cursor: pointer; }
+    select option { background: var(--surface2); }
+
+    /* Logo upload */
+    .logo-upload {
+      border: 1px dashed var(--border2); border-radius: var(--radius);
+      padding: 16px; text-align: center; cursor: pointer;
+      transition: all var(--transition); position: relative; overflow: hidden;
+    }
+    .logo-upload:hover { border-color: var(--text3); background: var(--surface2); }
+    .logo-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .logo-upload-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .logo-upload-inner svg { color: var(--text3); width: 20px; height: 20px; }
+    .logo-upload-text { font-size: 12px; color: var(--text2); font-weight: 500; }
+    .logo-upload-sub { font-size: 11px; color: var(--text3); }
+    #logo-preview { width: 48px; height: 48px; object-fit: contain; border-radius: 4px; display: none; }
+
+    /* TOGGLE */
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-label { font-size: 13px; font-weight: 500; color: var(--text); }
+    .toggle-sub { font-size: 11px; color: var(--text3); }
+    .toggle { position: relative; width: 36px; height: 20px; cursor: pointer; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-track { position: absolute; inset: 0; background: var(--border2); border-radius: 99px; transition: background var(--transition); }
+    .toggle input:checked ~ .toggle-track { background: var(--text); }
+    .toggle-thumb { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; background: var(--bg); border-radius: 50%; transition: transform var(--transition); }
+    .toggle input:checked ~ .toggle-thumb { transform: translateX(16px); background: var(--bg); }
+
+    /* LINE ITEMS */
+    .line-items { display: flex; flex-direction: column; gap: 10px; }
+    .line-item {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px;
+      position: relative; transition: all var(--transition);
+      animation: itemSlideIn 0.2s ease;
+    }
+    @keyframes itemSlideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .line-item:hover { border-color: var(--border2); }
+    .line-item-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 8px; }
+    .line-item-num { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; }
+    .line-item-row { display: grid; grid-template-columns: 1fr 70px 90px; gap: 8px; align-items: center; }
+    .line-item-remove {
+      background: none; border: none; cursor: pointer; color: var(--text3);
+      padding: 3px; border-radius: 4px; transition: all var(--transition);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .line-item-remove:hover { color: var(--red); background: var(--red-dim); }
+    .line-item-remove svg { width: 13px; height: 13px; }
+    .line-item-amount { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text2); font-weight: 600; }
+    .line-items-empty {
+      text-align: center; padding: 24px; color: var(--text3);
+      font-size: 13px; border: 1px dashed var(--border); border-radius: var(--radius);
+    }
+
+    /* FORM FOOTER */
+    .form-footer {
+      padding: 16px 20px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+      position: sticky; bottom: 0; background: var(--surface);
+    }
+
+    /* PREVIEW PANEL */
+    #preview-panel {
+      flex: 1; background: #1a1a1f; overflow-y: auto;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 32px 24px; gap: 16px;
+    }
+    .preview-toolbar {
+      display: flex; align-items: center; gap: 8px;
+      width: 100%; max-width: 794px;
+    }
+    .preview-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.8px; color: var(--text3); flex: 1;
+    }
+
+    /*  A4 INVOICE PREVIEW  */
+    #invoice-preview {
+      width: 794px; min-height: 1123px; background: #ffffff;
+      border-radius: 4px; box-shadow: var(--shadow-lg);
+      padding: 60px 56px; font-family: 'Manrope', sans-serif;
+      color: #0c0c0e; position: relative; flex-shrink: 0;
+    }
+
+    .inv-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 48px; }
+    .inv-logo { width: 64px; height: 64px; object-fit: contain; display: none; }
+    .inv-brand { font-size: 20px; font-weight: 800; color: #0c0c0e; letter-spacing: -0.5px; }
+    .inv-tagline { font-size: 12px; color: #888; margin-top: 2px; }
+    .inv-address { font-size: 12px; color: #555; line-height: 1.7; margin-top: 6px; white-space: pre-wrap; }
+
+    .inv-meta { text-align: right; }
+    .inv-title { font-size: 32px; font-weight: 800; color: #0c0c0e; letter-spacing: -1.5px; }
+    .inv-number { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #888; margin-top: 4px; }
+    .inv-dates { margin-top: 12px; }
+    .inv-date-row { display: flex; justify-content: flex-end; gap: 16px; font-size: 12px; color: #555; margin-top: 4px; }
+    .inv-date-label { color: #aaa; }
+    .inv-date-val { font-family: 'JetBrains Mono', monospace; }
+
+    .inv-parties {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+      margin-bottom: 40px; padding: 24px; background: #f8f8fa; border-radius: 8px;
+    }
+    .inv-party-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #aaa; margin-bottom: 8px; }
+    .inv-party-name { font-size: 15px; font-weight: 700; color: #0c0c0e; }
+    .inv-party-info { font-size: 12px; color: #666; line-height: 1.7; margin-top: 4px; white-space: pre-wrap; }
+
+    .inv-table { width: 100%; border-collapse: collapse; margin-bottom: 0; }
+    .inv-table th {
+      text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.6px; color: #aaa; padding: 0 12px 10px;
+      border-bottom: 1px solid #e8e8ec; background: none;
+    }
+    .inv-table th:last-child { text-align: right; }
+    .inv-table td { padding: 14px 12px; font-size: 13px; color: #333; border-bottom: 1px solid #f0f0f4; background: none; vertical-align: top; }
+    .inv-table tr:last-child td { border-bottom: none; }
+    .inv-table tr:hover td { background: none; }
+    .inv-desc { font-weight: 500; color: #0c0c0e; }
+    .inv-qty-rate { font-family: 'JetBrains Mono', monospace; font-size: 12px; text-align: center; }
+    .inv-amount { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; text-align: right; color: #0c0c0e; }
+    .inv-empty td { text-align: center; color: #ccc; font-size: 13px; padding: 32px; }
+
+    .inv-totals-wrap { display: flex; justify-content: flex-end; margin-top: 24px; }
+    .inv-totals { width: 280px; }
+    .inv-total-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 13px; }
+    .inv-total-label { color: #777; }
+    .inv-total-val { font-family: 'JetBrains Mono', monospace; color: #333; font-size: 13px; }
+    .inv-total-divider { height: 1px; background: #e8e8ec; margin: 8px 0; }
+    .inv-grand {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; background: #0c0c0e; border-radius: 8px; margin-top: 8px;
+    }
+    .inv-grand-label { color: #fff; font-size: 13px; font-weight: 600; }
+    .inv-grand-val { font-family: 'JetBrains Mono', monospace; color: #fff; font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+
+    .inv-payment { margin-top: 40px; padding: 20px 24px; border: 1px solid #e8e8ec; border-radius: 8px; }
+    .inv-payment-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #aaa; margin-bottom: 12px; }
+    .inv-payment-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+    .inv-pay-label { font-size: 11px; color: #aaa; margin-bottom: 3px; }
+    .inv-pay-val { font-size: 13px; font-weight: 600; color: #0c0c0e; }
+
+    .inv-notes { margin-top: 24px; }
+    .inv-notes-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #aaa; margin-bottom: 8px; }
+    .inv-notes-text { font-size: 12px; color: #666; line-height: 1.7; }
+    .inv-watermark { position: absolute; bottom: 28px; left: 0; right: 0; text-align: center; font-size: 11px; color: #ccc; font-weight: 500; letter-spacing: 0.3px; }
+
+    .inv-status-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; }
+    .inv-status-pill { padding: 4px 12px; border-radius: 99px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .inv-status-draft { background: #f0f0f4; color: #aaa; }
+    .inv-status-due { background: #fff8eb; color: #b45309; }
+    .inv-status-paid { background: #f0fdf4; color: #15803d; }
+    .inv-status-sent { background: #eff6ff; color: #1d4ed8; }
+
+    /*  TOAST  */
+    #toast-container { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 1000; }
+    .toast {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px; background: var(--surface2);
+      border: 1px solid var(--border2); border-radius: var(--radius);
+      box-shadow: var(--shadow-lg); font-size: 13px; font-weight: 500;
+      color: var(--text); min-width: 240px; animation: slideIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .toast svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .toast.success { border-left: 3px solid var(--green); }
+    .toast.success svg { color: var(--green); }
+    .toast.error { border-left: 3px solid var(--red); }
+    .toast.error svg { color: var(--red); }
+    .toast.info { border-left: 3px solid var(--blue); }
+    .toast.info svg { color: var(--blue); }
+    @keyframes slideIn {
+      from { transform: translateX(20px) scale(0.95); opacity: 0; }
+      to { transform: translateX(0) scale(1); opacity: 1; }
+    }
+    @keyframes slideOut {
+      to { transform: translateX(20px) scale(0.95); opacity: 0; }
+    }
+
+    /*  MODAL  */
+    #modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px); display: none; align-items: center;
+      justify-content: center; z-index: 200;
+    }
+    #modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: var(--radius-lg); padding: 28px; min-width: 400px;
+      box-shadow: var(--shadow-lg); animation: fadeUp 0.2s ease;
+    }
+    @keyframes fadeUp {
+      from { transform: translateY(10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+    .modal-sub { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+    .share-link-box {
+      display: flex; align-items: center; gap: 8px; background: var(--bg);
+      border: 1px solid var(--border2); border-radius: var(--radius);
+      padding: 10px 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text2);
+    }
+    .share-link-box span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /*  LOADING SKELETON  */
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+      background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: var(--radius);
+    }
+    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+    /*  EMPTY STATE  */
+    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; text-align: center; }
+    .empty-icon { width: 56px; height: 56px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+    .empty-icon svg { width: 24px; height: 24px; color: var(--text3); }
+    .empty-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .empty-sub { font-size: 13px; color: var(--text2); max-width: 280px; line-height: 1.6; }
+
+    /*  HIDDEN VIEW SYSTEM  */
+    .view { display: none; flex: 1; overflow: hidden; }
+    .view.active { display: flex; }
+    #view-dashboard.active { display: block; overflow-y: auto; }
+
+    /*  MOBILE TAB BAR  */
+    #mobile-tabs { display: none; background: var(--surface); border-top: 1px solid var(--border); padding: 8px 16px; gap: 8px; }
+    .mobile-tab { flex: 1; padding: 9px; border-radius: var(--radius); font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; color: var(--text2); border: 1px solid transparent; transition: all var(--transition); }
+    .mobile-tab.active { background: var(--accent-dim); color: var(--text); border-color: var(--border2); }
+
+    /*  SETTINGS VIEW  */
+    #view-settings { flex: 1; overflow-y: auto; padding: 28px 32px; }
+    .settings-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 20px; overflow: hidden; }
+    .settings-section-head { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .settings-section-title { font-size: 14px; font-weight: 700; }
+    .settings-section-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+    .settings-row:last-child { border-bottom: none; }
+    .settings-row-label { font-size: 13px; font-weight: 500; }
+    .settings-row-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+    /*  SEARCH BAR  */
+    .search-wrap { position: relative; flex: 1; max-width: 280px; }
+    .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); width: 14px; height: 14px; pointer-events: none; }
+    .search-wrap input { padding-left: 32px; background: var(--surface2); border-color: var(--border); }
+    .search-wrap input:focus { border-color: var(--border2); }
+
+    /*  FILTER CHIPS  */
+    .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+    .chip { padding: 4px 12px; border-radius: 99px; border: 1px solid var(--border2); font-size: 12px; font-weight: 600; color: var(--text2); cursor: pointer; transition: all var(--transition); background: transparent; }
+    .chip:hover { border-color: var(--text3); color: var(--text); }
+    .chip.active { background: var(--accent-dim); color: var(--text); border-color: var(--text3); }
+
+    /*  LOADING OVERLAY  */
+    .loading-overlay {
+      position: fixed; inset: 0; background: rgba(12,12,14,0.8);
+      backdrop-filter: blur(4px); display: none; align-items: center;
+      justify-content: center; z-index: 300; flex-direction: column; gap: 16px;
+    }
+    .loading-overlay.show { display: flex; }
+    .spinner {
+      width: 32px; height: 32px;
+      border: 2px solid var(--border2);
+      border-top-color: var(--text);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-size: 13px; color: var(--text2); font-weight: 500; }
+
+    /*  CONFIRM DIALOG  */
+    #confirm-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(4px); display: none; align-items: center;
+      justify-content: center; z-index: 250;
+    }
+    #confirm-overlay.open { display: flex; }
+    .confirm-box {
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: var(--radius-lg); padding: 28px; max-width: 380px;
+      box-shadow: var(--shadow-lg); animation: fadeUp 0.2s ease;
+    }
+    .confirm-icon { width: 44px; height: 44px; background: var(--red-dim); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+    .confirm-icon svg { width: 20px; height: 20px; color: var(--red); }
+    .confirm-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .confirm-sub { font-size: 13px; color: var(--text2); line-height: 1.6; }
+    .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+    /*  RESET BUTTON PULSE  */
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+
+    /*  DRAFT PERSISTENCE UI  */
+    #draft-status-bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-bottom: 1px solid var(--border);
+      background: var(--bg); flex-shrink: 0; min-height: 34px;
+      font-size: 11px; color: var(--text3);
+    }
+    #draft-status-bar.has-content { color: var(--text2); }
+    .draft-dot {
+      width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+      background: var(--text3); transition: background 0.3s ease;
+    }
+    .draft-dot.saving { background: var(--amber); animation: draftPulse 0.8s ease infinite; }
+    .draft-dot.saved  { background: var(--green); }
+    .draft-dot.dirty  { background: var(--amber); }
+    @keyframes draftPulse {
+      0%,100% { opacity: 1; } 50% { opacity: 0.3; }
+    }
+    #draft-status-text { flex: 1; }
+    .draft-actions { display: flex; align-items: center; gap: 6px; }
+    .draft-btn {
+      font-size: 10px; font-weight: 600; padding: 2px 8px;
+      border-radius: 4px; cursor: pointer; border: 1px solid transparent;
+      background: transparent; color: var(--text3); font-family: 'Manrope', sans-serif;
+      transition: all var(--transition); white-space: nowrap;
+    }
+    .draft-btn:hover { background: var(--surface2); color: var(--text2); border-color: var(--border2); }
+    .draft-btn.danger:hover { background: var(--red-dim); color: var(--red); border-color: transparent; }
+
+    /*  DRAFT RECOVERY BANNER  */
+    #draft-recovery-banner {
+      display: none; position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: var(--radius-lg); padding: 14px 18px;
+      box-shadow: var(--shadow-lg); z-index: 200;
+      max-width: 440px; width: calc(100% - 32px);
+      animation: fadeUp 0.25s ease;
+    }
+    #draft-recovery-banner.visible { display: flex; align-items: flex-start; gap: 12px; }
+    .recovery-icon {
+      width: 36px; height: 36px; border-radius: var(--radius); flex-shrink: 0;
+      background: var(--amber-dim); display: flex; align-items: center; justify-content: center;
+    }
+    .recovery-icon svg { width: 18px; height: 18px; color: var(--amber); }
+    .recovery-body { flex: 1; min-width: 0; }
+    .recovery-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+    .recovery-sub { font-size: 12px; color: var(--text2); line-height: 1.5; }
+    .recovery-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .recovery-close {
+      position: absolute; top: 10px; right: 10px;
+      background: none; border: none; cursor: pointer;
+      color: var(--text3); padding: 4px; border-radius: 4px;
+      transition: all var(--transition);
+    }
+    .recovery-close:hover { background: var(--surface2); color: var(--text); }
+    .recovery-close svg { width: 14px; height: 14px; display: block; }
+
+    /* misc */
+    .gap-2 { gap: 8px; }
+    .flex { display: flex; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .mt-1 { margin-top: 4px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .w-full { width: 100%; }
+    .hidden { display: none !important; }
+
+    /*  RESPONSIVE  */
+    @media (max-width: 1100px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      #sidenav { width: 56px; }
+      .nav-item span, .nav-label, .nav-item .badge { display: none; }
+      .nav-item { justify-content: center; padding: 10px; }
+    }
+    @media (max-width: 800px) {
+      #sidenav { display: none; }
+      #form-panel { width: 100%; border-right: none; }
+      #preview-panel { display: none; padding: 16px; }
+      #preview-panel.mobile-active { display: flex; }
+      #form-panel.mobile-hidden { display: none; }
+      #mobile-tabs { display: flex; }
+      .stats-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+      #view-dashboard { padding: 16px; }
+      #view-settings { padding: 16px; }
+      #invoice-preview { width: 100%; min-width: unset; padding: 32px 24px; }
+      .inv-header { flex-direction: column; gap: 20px; }
+      .inv-meta { text-align: left; }
+      .inv-parties { grid-template-columns: 1fr; gap: 16px; }
+      .inv-payment-grid { grid-template-columns: 1fr; gap: 8px; }
+    }
+
+    /* 
+       AUTH PAGES
+     */
+    #auth-screen {
+      position: fixed; inset: 0; z-index: 500;
+      background: var(--bg);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    #auth-screen.visible { display: flex; }
+
+    .auth-layout {
+      display: flex; align-items: stretch;
+      width: 100%; max-width: 900px; min-height: 560px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      animation: fadeUp 0.3s ease;
+    }
+
+    /* Left brand panel */
+    .auth-brand {
+      width: 340px; flex-shrink: 0;
+      background: linear-gradient(145deg, #111116 0%, #18181f 100%);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 44px 40px; position: relative; overflow: hidden;
+    }
+    .auth-brand::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 20% 50%, rgba(232,232,240,0.04) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .auth-brand-logo {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; font-size: 20px; letter-spacing: -0.4px;
+      color: var(--text); margin-bottom: 48px;
+    }
+    .auth-brand-logo-icon {
+      width: 34px; height: 34px; background: var(--text);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    }
+    .auth-brand-logo-icon svg { color: var(--bg); width: 18px; height: 18px; }
+    .auth-brand-headline {
+      font-size: 26px; font-weight: 800; line-height: 1.2;
+      letter-spacing: -0.6px; color: var(--text); margin-bottom: 14px;
+    }
+    .auth-brand-sub {
+      font-size: 13px; color: var(--text2); line-height: 1.7; margin-bottom: 40px;
+    }
+    .auth-features { display: flex; flex-direction: column; gap: 14px; }
+    .auth-feature {
+      display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text2);
+    }
+    .auth-feature-dot {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: var(--accent-dim); border: 1px solid var(--border2);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .auth-feature-dot svg { width: 13px; height: 13px; color: var(--text); }
+    .auth-brand-footer {
+      margin-top: auto; font-size: 11px; color: var(--text3);
+    }
+
+    /* Right form panel */
+    .auth-form-panel {
+      flex: 1; display: flex; flex-direction: column;
+      padding: 44px 40px; overflow-y: auto;
+    }
+    .auth-form-header { margin-bottom: 32px; }
+    .auth-form-title { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 6px; }
+    .auth-form-sub { font-size: 13px; color: var(--text2); }
+    .auth-form-sub a { color: var(--text); font-weight: 600; text-decoration: none; cursor: pointer; }
+    .auth-form-sub a:hover { text-decoration: underline; }
+
+    /* Google button */
+    .btn-google {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius); padding: 10px 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600;
+      color: var(--text); transition: all var(--transition); margin-bottom: 20px;
+    }
+    .btn-google:hover { background: var(--accent-dim); border-color: var(--border2); transform: translateY(-1px); }
+    .btn-google:active { transform: translateY(0); }
+    .btn-google svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .google-icon { width: 18px; height: 18px; flex-shrink: 0; }
+
+    /* Divider */
+    .auth-divider {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 20px; color: var(--text3); font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.8px;
+    }
+    .auth-divider::before, .auth-divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* Auth form fields */
+    .auth-field { margin-bottom: 14px; }
+    .auth-field label {
+      display: block; font-size: 12px; font-weight: 600;
+      color: var(--text2); margin-bottom: 5px;
+    }
+    .auth-field input {
+      width: 100%; background: var(--bg); border: 1px solid var(--border2);
+      border-radius: var(--radius); color: var(--text);
+      font-family: 'Manrope', sans-serif; font-size: 13px;
+      padding: 10px 12px; transition: all var(--transition); outline: none;
+    }
+    .auth-field input:focus {
+      border-color: var(--text3);
+      box-shadow: 0 0 0 3px rgba(240,240,242,0.06);
+    }
+    .auth-field input.error { border-color: var(--red) !important; }
+    .auth-field input::placeholder { color: var(--text3); }
+    .auth-field-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+    .auth-field-row label { margin-bottom: 0; }
+    .auth-forgot { font-size: 12px; color: var(--text3); cursor: pointer; text-decoration: none; }
+    .auth-forgot:hover { color: var(--text2); text-decoration: underline; }
+    .auth-input-wrap { position: relative; }
+    .auth-input-wrap input { padding-right: 40px; }
+    .auth-eye {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; color: var(--text3);
+      padding: 2px; display: flex; align-items: center; justify-content: center;
+      transition: color var(--transition);
+    }
+    .auth-eye:hover { color: var(--text2); }
+    .auth-eye svg { width: 15px; height: 15px; }
+
+    /* Auth error message */
+    .auth-error {
+      background: var(--red-dim); border: 1px solid rgba(239,68,68,0.2);
+      border-radius: var(--radius); padding: 10px 14px;
+      font-size: 12px; color: var(--red); margin-bottom: 14px;
+      display: none; align-items: center; gap: 8px;
+    }
+    .auth-error.visible { display: flex; }
+    .auth-error svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    /* Auth submit button */
+    .btn-auth {
+      width: 100%; padding: 11px; border-radius: var(--radius);
+      background: var(--text); color: var(--bg);
+      font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 700;
+      border: none; cursor: pointer; transition: all var(--transition);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: 6px;
+    }
+    .btn-auth:hover { background: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(232,232,240,0.15); }
+    .btn-auth:active { transform: translateY(0); }
+    .btn-auth:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-auth svg { width: 15px; height: 15px; }
+
+    /* Auth spinner */
+    .auth-spinner {
+      width: 15px; height: 15px; border: 2px solid rgba(12,12,14,0.3);
+      border-top-color: #0c0c0e; border-radius: 50%;
+      animation: spin 0.7s linear infinite; flex-shrink: 0;
+    }
+
+    /* Password strength */
+    .pw-strength { margin-top: 8px; }
+    .pw-strength-bar { height: 3px; background: var(--border2); border-radius: 99px; overflow: hidden; }
+    .pw-strength-fill { height: 100%; border-radius: 99px; transition: all 0.3s ease; width: 0; }
+    .pw-strength-fill.weak   { background: var(--red); width: 33%; }
+    .pw-strength-fill.fair   { background: var(--amber); width: 66%; }
+    .pw-strength-fill.strong { background: var(--green); width: 100%; }
+    .pw-strength-label { font-size: 11px; color: var(--text3); margin-top: 5px; }
+
+    /* Terms */
+    .auth-terms {
+      font-size: 11px; color: var(--text3); margin-top: 14px; text-align: center; line-height: 1.6;
+    }
+    .auth-terms a { color: var(--text2); text-decoration: underline; cursor: pointer; }
+
+    /*  USER DROPDOWN  */
+    .user-menu-wrap { position: relative; }
+    .user-avatar-btn {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface2); border: 1px solid var(--border2);
+      border-radius: var(--radius); padding: 5px 10px 5px 6px;
+      cursor: pointer; transition: all var(--transition);
+    }
+    .user-avatar-btn:hover { border-color: var(--border2); background: var(--accent-dim); }
+    .user-avatar {
+      width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border2);
+      background: var(--accent-dim); display: flex; align-items: center; justify-content: center;
+      overflow: hidden; font-size: 11px; font-weight: 700; color: var(--text); flex-shrink: 0;
+    }
+    .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .user-name { font-size: 12px; font-weight: 600; color: var(--text); max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .user-chevron { color: var(--text3); transition: transform var(--transition); }
+    .user-chevron svg { width: 13px; height: 13px; display: block; }
+    .user-menu-wrap.open .user-chevron { transform: rotate(180deg); }
+
+    .user-dropdown {
+      position: absolute; top: calc(100% + 6px); right: 0;
+      background: var(--surface); border: 1px solid var(--border2);
+      border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+      min-width: 200px; padding: 6px; z-index: 300;
+      display: none; animation: fadeUp 0.15s ease;
+    }
+    .user-menu-wrap.open .user-dropdown { display: block; }
+
+    .user-dropdown-header {
+      padding: 10px 12px 10px; margin-bottom: 4px;
+    }
+    .user-dropdown-name { font-size: 13px; font-weight: 700; color: var(--text); }
+    .user-dropdown-email { font-size: 11px; color: var(--text3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .user-dropdown-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+    .user-dropdown-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 8px 12px; border-radius: var(--radius);
+      font-size: 13px; color: var(--text2); cursor: pointer;
+      transition: all var(--transition); user-select: none;
+    }
+    .user-dropdown-item:hover { background: var(--surface2); color: var(--text); }
+    .user-dropdown-item.danger { color: var(--red); }
+    .user-dropdown-item.danger:hover { background: var(--red-dim); color: var(--red); }
+    .user-dropdown-item svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    /*  AUTH GATE OVERLAY  */
+    #auth-gate {
+      position: fixed; inset: 0; z-index: 400;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+    }
+    #auth-gate .gate-spinner {
+      width: 28px; height: 28px; border: 2px solid var(--border2);
+      border-top-color: var(--text); border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* Password reset panel */
+    .auth-reset-link {
+      text-align: center; margin-top: 18px;
+      font-size: 12px; color: var(--text3);
+    }
+    .auth-reset-link span { color: var(--text2); cursor: pointer; font-weight: 600; }
+    .auth-reset-link span:hover { text-decoration: underline; }
+
+    /* Responsive auth */
+    @media (max-width: 700px) {
+      .auth-brand { display: none; }
+      .auth-layout { max-width: 420px; }
+      .auth-form-panel { padding: 32px 24px; }
+    }
+</head>
+<body>
+
+<!-- AUTH GATE (loading spinner while checking session) -->
+<div id="auth-gate">
+  <div class="gate-spinner"></div>
+</div>
+
+<!-- AUTH SCREEN (login / signup pages) -->
+<div id="auth-screen">
+  <div class="auth-layout">
+
+    <!-- Brand Panel -->
+    <div class="auth-brand">
+      <div class="auth-brand-logo">
+        <div class="auth-brand-logo-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        </div>
+        billo
+      </div>
+      <div class="auth-brand-headline">Professional invoices, in minutes.</div>
+      <div class="auth-brand-sub">Built for Nigerian freelancers, agencies, and startups who mean business.</div>
+      <div class="auth-features">
+        <div class="auth-feature">
+          <div class="auth-feature-dot">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          VAT & WHT tax calculations
+        </div>
+        <div class="auth-feature">
+          <div class="auth-feature-dot">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          PDF & PNG export
+        </div>
+        <div class="auth-feature">
+          <div class="auth-feature-dot">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          Autosave draft recovery
+        </div>
+        <div class="auth-feature">
+          <div class="auth-feature-dot">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          Bank details on every invoice
+        </div>
+      </div>
+      <div class="auth-brand-footer">© 2025 Billo. All rights reserved.</div>
+    </div>
+
+    <!-- Form Panel -->
+    <div class="auth-form-panel">
+
+      <!-- LOGIN FORM -->
+      <div id="auth-login-form">
+        <div class="auth-form-header">
+          <div class="auth-form-title">Welcome back</div>
+          <div class="auth-form-sub">No account? <a onclick="showAuthPage('signup')">Sign up free </a></div>
+        </div>
+
+        <button class="btn-google" onclick="authWithGoogle()">
+          <svg class="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+          </svg>
+          Continue with Google
+        </button>
+
+        <div class="auth-divider">or sign in with email</div>
+
+        <div class="auth-error" id="login-error">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="login-error-text">Invalid email or password.</span>
+        </div>
+
+        <div class="auth-field">
+          <label>Email address</label>
+          <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email" onkeydown="if(event.key==='Enter')authLogin()" />
+        </div>
+        <div class="auth-field">
+          <div class="auth-field-row">
+            <label>Password</label>
+            <a class="auth-forgot" onclick="showAuthPage('reset')">Forgot password?</a>
+          </div>
+          <div class="auth-input-wrap">
+            <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')authLogin()" />
+            <button class="auth-eye" onclick="togglePwVis('login-password',this)" type="button">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <button class="btn-auth" id="login-btn" onclick="authLogin()">
+          <span id="login-btn-text">Sign in</span>
+        </button>
+      </div>
+
+      <!-- SIGNUP FORM -->
+      <div id="auth-signup-form" style="display:none">
+        <div class="auth-form-header">
+          <div class="auth-form-title">Create your account</div>
+          <div class="auth-form-sub">Already have an account? <a onclick="showAuthPage('login')">Sign in </a></div>
+        </div>
+
+        <button class="btn-google" onclick="authWithGoogle()">
+          <svg class="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+          </svg>
+          Sign up with Google
+        </button>
+
+        <div class="auth-divider">or sign up with email</div>
+
+        <div class="auth-error" id="signup-error">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="signup-error-text">Something went wrong.</span>
+        </div>
+
+        <div class="auth-field">
+          <label>Full name</label>
+          <input type="text" id="signup-name" placeholder="Ada Okafor" autocomplete="name" onkeydown="if(event.key==='Enter')authSignup()" />
+        </div>
+        <div class="auth-field">
+          <label>Email address</label>
+          <input type="email" id="signup-email" placeholder="you@example.com" autocomplete="email" onkeydown="if(event.key==='Enter')authSignup()" />
+        </div>
+        <div class="auth-field">
+          <label>Password</label>
+          <div class="auth-input-wrap">
+            <input type="password" id="signup-password" placeholder="Min. 8 characters" autocomplete="new-password" oninput="checkPwStrength(this.value)" onkeydown="if(event.key==='Enter')authSignup()" />
+            <button class="auth-eye" onclick="togglePwVis('signup-password',this)" type="button">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="pw-strength" id="pw-strength-wrap" style="display:none">
+            <div class="pw-strength-bar"><div class="pw-strength-fill" id="pw-strength-fill"></div></div>
+            <div class="pw-strength-label" id="pw-strength-label"></div>
+          </div>
+        </div>
+
+        <button class="btn-auth" id="signup-btn" onclick="authSignup()">
+          <span id="signup-btn-text">Create account</span>
+        </button>
+        <div class="auth-terms">By signing up, you agree to our <a>Terms of Service</a> and <a>Privacy Policy</a>.</div>
+      </div>
+
+      <!-- PASSWORD RESET FORM -->
+      <div id="auth-reset-form" style="display:none">
+        <div class="auth-form-header">
+          <div class="auth-form-title">Reset your password</div>
+          <div class="auth-form-sub">Enter your email and we'll send a reset link.</div>
+        </div>
+
+        <div class="auth-error" id="reset-error">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="reset-error-text">Something went wrong.</span>
+        </div>
+
+        <div id="reset-success" style="display:none;background:var(--green-dim);border:1px solid rgba(34,197,94,0.2);border-radius:var(--radius);padding:12px 14px;font-size:13px;color:var(--green);margin-bottom:14px;">
+           Reset link sent! Check your inbox.
+        </div>
+
+        <div class="auth-field">
+          <label>Email address</label>
+          <input type="email" id="reset-email" placeholder="you@example.com" onkeydown="if(event.key==='Enter')authReset()" />
+        </div>
+
+        <button class="btn-auth" id="reset-btn" onclick="authReset()">
+          <span id="reset-btn-text">Send reset link</span>
+        </button>
+
+        <div class="auth-reset-link"><span onclick="showAuthPage('login')"> Back to sign in</span></div>
+      </div>
+
+    </div><!-- /auth-form-panel -->
+  </div><!-- /auth-layout -->
+</div><!-- /auth-screen -->
+
+<div id="app">
+
+  <!-- TOP NAV -->
+  <nav id="topbar">
+    <a class="logo" href="#">
+      <div class="logo-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      </div>
+      billo
+    </a>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost btn-sm" onclick="showView('dashboard')">
+        <i data-lucide="layout-dashboard"></i> Dashboard
+      </button>
+      <button class="btn btn-primary btn-sm" onclick="newInvoice()">
+        <i data-lucide="plus"></i> New Invoice
+      </button>
+      <button class="btn btn-icon" onclick="showView('settings')" title="Settings">
+        <i data-lucide="settings"></i>
+      </button>
+
+      <!-- User dropdown -->
+      <div class="user-menu-wrap" id="user-menu-wrap">
+        <div class="user-avatar-btn" onclick="toggleUserMenu(event)">
+          <div class="user-avatar" id="topbar-avatar">
+            <span id="topbar-avatar-initial">?</span>
+          </div>
+          <span class="user-name" id="topbar-username">Account</span>
+          <span class="user-chevron"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+        </div>
+        <div class="user-dropdown" id="user-dropdown">
+          <div class="user-dropdown-header">
+            <div class="user-dropdown-name" id="dropdown-name">—</div>
+            <div class="user-dropdown-email" id="dropdown-email">—</div>
+          </div>
+          <div class="user-dropdown-divider"></div>
+          <div class="user-dropdown-item" onclick="showView('settings'); closeUserMenu()">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Settings
+          </div>
+          <div class="user-dropdown-divider"></div>
+          <div class="user-dropdown-item danger" onclick="authLogout()">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Sign out
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <div id="content">
+
+    <!-- SIDEBAR NAV -->
+    <aside id="sidenav">
+      <div class="nav-section">
+        <div class="nav-item active" onclick="showView('dashboard')" id="nav-dashboard">
+          <i data-lucide="layout-dashboard"></i><span>Overview</span>
+        </div>
+        <div class="nav-item" onclick="newInvoice()" id="nav-builder">
+          <i data-lucide="file-plus"></i><span>New Invoice</span>
+        </div>
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-section">
+        <div class="nav-label">Invoices</div>
+        <div class="nav-item" onclick="showView('dashboard'); filterByStatus('draft')">
+          <i data-lucide="file-text"></i><span>Drafts</span>
+          <span class="badge" id="badge-draft">0</span>
+        </div>
+        <div class="nav-item" onclick="showView('dashboard'); filterByStatus('sent')">
+          <i data-lucide="send"></i><span>Sent</span>
+          <span class="badge" id="badge-sent">0</span>
+        </div>
+        <div class="nav-item" onclick="showView('dashboard'); filterByStatus('due')">
+          <i data-lucide="clock"></i><span>Due</span>
+          <span class="badge" id="badge-due">0</span>
+        </div>
+        <div class="nav-item" onclick="showView('dashboard'); filterByStatus('paid')">
+          <i data-lucide="check-circle"></i><span>Paid</span>
+          <span class="badge" id="badge-paid">0</span>
+        </div>
+      </div>
+      <div class="nav-divider"></div>
+      <div class="nav-section">
+        <div class="nav-item" onclick="showView('settings')" id="nav-settings">
+          <i data-lucide="settings"></i><span>Settings</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- VIEWS -->
+    <div id="main">
+
+      <!-- DASHBOARD VIEW -->
+      <div class="view active" id="view-dashboard">
+        <div class="page-header">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="page-title" id="greeting-text">Good morning </div>
+              <div class="page-sub">Here's a snapshot of your invoices</div>
+            </div>
+            <button class="btn btn-primary" onclick="newInvoice()">
+              <i data-lucide="plus"></i> New Invoice
+            </button>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total Revenue</div>
+            <div class="stat-value mono" id="stat-total">0</div>
+            <div class="stat-meta"><span class="stat-dot dot-green"></span>All time</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Outstanding</div>
+            <div class="stat-value mono" id="stat-outstanding">0</div>
+            <div class="stat-meta"><span class="stat-dot dot-amber"></span>Awaiting payment</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Invoices Sent</div>
+            <div class="stat-value mono" id="stat-sent">0</div>
+            <div class="stat-meta"><span class="stat-dot dot-blue"></span>This month</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Paid Invoices</div>
+            <div class="stat-value mono" id="stat-paid-count">0</div>
+            <div class="stat-meta"><span class="stat-dot dot-green"></span>Total paid</div>
+          </div>
+        </div>
+
+        <!-- Invoice list -->
+        <div class="section-header">
+          <div class="section-title">Invoices</div>
+          <div class="flex items-center gap-2">
+            <div class="search-wrap">
+              <i data-lucide="search"></i>
+              <input type="text" placeholder="Search invoices..." id="search-input" oninput="filterInvoices()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-chips" id="filter-chips">
+          <button class="chip active" onclick="filterByStatus('all')">All</button>
+          <button class="chip" onclick="filterByStatus('draft')">Draft</button>
+          <button class="chip" onclick="filterByStatus('sent')">Sent</button>
+          <button class="chip" onclick="filterByStatus('due')">Due</button>
+          <button class="chip" onclick="filterByStatus('paid')">Paid</button>
+        </div>
+
+        <div class="table-wrap" id="invoice-table-wrap">
+          <table id="invoice-table">
+            <thead>
+              <tr>
+                <th>Invoice</th>
+                <th>Client</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="invoice-tbody"></tbody>
+          </table>
+          <div class="empty-state hidden" id="empty-state">
+            <div class="empty-icon"><i data-lucide="file-text"></i></div>
+            <div class="empty-title">No invoices yet</div>
+            <div class="empty-sub">Create your first invoice to get started. It only takes a minute.</div>
+            <button class="btn btn-primary mt-3" onclick="newInvoice()">
+              <i data-lucide="plus"></i> Create Invoice
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUILDER VIEW -->
+      <div class="view" id="view-builder">
+
+        <!-- FORM PANEL -->
+        <div id="form-panel">
+          <div class="form-header">
+            <button class="btn btn-ghost btn-sm" onclick="showView('dashboard')">
+              <i data-lucide="arrow-left"></i>
+            </button>
+            <div class="form-header-title">Invoice Builder</div>
+            <div style="margin-left:auto;display:flex;gap:6px">
+              <button class="btn btn-ghost btn-sm" onclick="resetInvoice()" title="Reset Form">
+                <i data-lucide="rotate-ccw"></i>
+              </button>
+              <button class="btn btn-ghost btn-sm" onclick="saveInvoice('draft')" title="Save Draft">
+                <i data-lucide="save"></i>
+              </button>
+            </div>
+          </div>
+          <!-- Draft Status Bar -->
+          <div id="draft-status-bar">
+            <div class="draft-dot" id="draft-dot"></div>
+            <span id="draft-status-text">No draft</span>
+            <div class="draft-actions">
+              <button class="draft-btn danger" id="draft-clear-btn" onclick="clearActiveDraft()" style="display:none">Clear draft</button>
+            </div>
+          </div>
+
+          <div class="form-body">
+
+            <!-- FROM -->
+            <div class="form-section">
+              <div class="form-section-label">Your Details</div>
+              <div class="field">
+                <div class="logo-upload" id="logo-drop" onclick="document.getElementById('logo-input').click()">
+                  <input type="file" id="logo-input" accept="image/*" style="display:none" onchange="handleLogoUpload(this)" />
+                  <img id="logo-preview" src="" alt="Logo" />
+                  <div class="logo-upload-inner" id="logo-placeholder">
+                    <i data-lucide="image"></i>
+                    <div class="logo-upload-text">Upload logo</div>
+                    <div class="logo-upload-sub">PNG or JPG</div>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label>Business / Full Name <span style="color:var(--red)">*</span></label>
+                <input type="text" id="f-bizname" placeholder="Acme Studio" oninput="livePreview(); clearError('f-bizname')" />
+                <div class="field-error" id="err-bizname">Business name is required</div>
+              </div>
+              <div class="field">
+                <label>Profession / Tagline</label>
+                <input type="text" id="f-tagline" placeholder="Creative Agency" oninput="livePreview()" />
+              </div>
+              <div class="field">
+                <label>Address & Contact</label>
+                <textarea id="f-bizaddr" placeholder="123 Lagos Island&#10;Lagos, Nigeria&#10;hello@studio.com" oninput="livePreview()" rows="3"></textarea>
+              </div>
+            </div>
+
+            <!-- INVOICE DETAILS -->
+            <div class="form-section">
+              <div class="form-section-label">Invoice Details</div>
+              <div class="field-row">
+                <div class="field">
+                  <label>Invoice No. <span style="color:var(--red)">*</span></label>
+                  <input type="text" id="f-invno" placeholder="INV-001" oninput="livePreview(); clearError('f-invno')" />
+                  <div class="field-error" id="err-invno">Invoice number required</div>
+                </div>
+                <div class="field">
+                  <label>Status</label>
+                  <select id="f-status" onchange="livePreview()">
+                    <option value="">None</option>
+                    <option value="draft">Draft</option>
+                    <option value="sent">Sent</option>
+                    <option value="due">Due</option>
+                    <option value="paid">Paid</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>Issue Date</label>
+                  <input type="date" id="f-issue" oninput="livePreview()" />
+                </div>
+                <div class="field">
+                  <label>Due Date</label>
+                  <input type="date" id="f-due" oninput="livePreview()" />
+                </div>
+              </div>
+            </div>
+
+            <!-- BILL TO -->
+            <div class="form-section">
+              <div class="form-section-label">Bill To</div>
+              <div class="field">
+                <label>Client Name <span style="color:var(--red)">*</span></label>
+                <input type="text" id="f-clientname" placeholder="John Doe / TechCorp Ltd" oninput="livePreview(); clearError('f-clientname')" />
+                <div class="field-error" id="err-clientname">Client name is required</div>
+              </div>
+              <div class="field">
+                <label>Client Address & Contact</label>
+                <textarea id="f-clientaddr" placeholder="456 Abuja&#10;Nigeria&#10;client@email.com" oninput="livePreview()" rows="3"></textarea>
+              </div>
+            </div>
+
+            <!-- LINE ITEMS -->
+            <div class="form-section">
+              <div class="form-section-label">Line Items</div>
+              <div class="line-items" id="line-items"></div>
+              <div class="line-items-empty hidden" id="line-items-empty">
+                <i data-lucide="package" style="width:18px;height:18px;margin-bottom:6px;display:block;margin-left:auto;margin-right:auto;color:var(--text3)"></i>
+                No items yet. Add your first line item.
+              </div>
+              <button class="btn btn-secondary w-full" onclick="addLineItem()" style="margin-top:10px">
+                <i data-lucide="plus"></i> Add Item
+              </button>
+            </div>
+
+            <!-- TAXES -->
+            <div class="form-section">
+              <div class="form-section-label">Taxes & Adjustments</div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">VAT — 7.5%</div>
+                  <div class="toggle-sub">Value Added Tax</div>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="f-vat" onchange="livePreview()" />
+                  <div class="toggle-track"></div>
+                  <div class="toggle-thumb"></div>
+                </label>
+              </div>
+              <div class="toggle-row">
+                <div>
+                  <div class="toggle-label">WHT — 5%</div>
+                  <div class="toggle-sub">Withholding Tax</div>
+                </div>
+                <label class="toggle">
+                  <input type="checkbox" id="f-wht" onchange="livePreview()" />
+                  <div class="toggle-track"></div>
+                  <div class="toggle-thumb"></div>
+                </label>
+              </div>
+              <div class="field mt-2" style="margin-top:12px">
+                <label>Discount ()</label>
+                <input type="number" id="f-discount" placeholder="0" min="0" oninput="livePreview()" />
+              </div>
+            </div>
+
+            <!-- BANK DETAILS -->
+            <div class="form-section">
+              <div class="form-section-label">Bank Details</div>
+              <div class="field">
+                <label>Bank Name</label>
+                <input type="text" id="f-bank" placeholder="Zenith Bank" oninput="livePreview()" />
+              </div>
+              <div class="field">
+                <label>Account Name</label>
+                <input type="text" id="f-accname" placeholder="Acme Studio Ltd" oninput="livePreview()" />
+              </div>
+              <div class="field">
+                <label>Account Number</label>
+                <input type="text" id="f-accno" placeholder="0123456789" maxlength="10" oninput="livePreview()" />
+              </div>
+            </div>
+
+            <!-- NOTES -->
+            <div class="form-section">
+              <div class="form-section-label">Note to Client</div>
+              <div class="field">
+                <textarea id="f-notes" placeholder="Thank you for your business. Payment is due within 14 days." rows="3" oninput="livePreview()"></textarea>
+              </div>
+            </div>
+
+          </div><!-- /form-body -->
+
+          <div class="form-footer">
+            <button class="btn btn-primary" onclick="exportPDF()">
+              <i data-lucide="download"></i> Download PDF
+            </button>
+            <div class="flex gap-2">
+              <button class="btn btn-secondary" style="flex:1" onclick="exportImage()">
+                <i data-lucide="image"></i> Save PNG
+              </button>
+              <button class="btn btn-secondary" style="flex:1" onclick="printInvoice()">
+                <i data-lucide="printer"></i> Print
+              </button>
+              <button class="btn btn-secondary" onclick="showShareModal()">
+                <i data-lucide="share-2"></i>
+              </button>
+            </div>
+            <button class="btn btn-ghost w-full" onclick="saveInvoice(document.getElementById('f-status').value || 'draft')">
+              <i data-lucide="save"></i> Save Invoice
+            </button>
+          </div>
+        </div><!-- /form-panel -->
+
+        <!-- PREVIEW PANEL -->
+        <div id="preview-panel">
+          <div class="preview-toolbar">
+            <span class="preview-label">Live Preview PDF</span>
+            <button class="btn btn-ghost btn-sm" onclick="exportPDF()">
+              <i data-lucide="download"></i> PDF
+            </button>
+          </div>
+
+          <!-- A4 Invoice -->
+          <div id="invoice-preview">
+            <div class="inv-status-bar" id="inv-status-bar"></div>
+
+            <div class="inv-header">
+              <div>
+                <img id="inv-logo" class="inv-logo" src="" alt="" />
+                <div class="inv-brand" id="inv-brand">Your Business</div>
+                <div class="inv-tagline" id="inv-tagline"></div>
+                <div class="inv-address" id="inv-address"></div>
+              </div>
+              <div class="inv-meta">
+                <div class="inv-title">Invoice</div>
+                <div class="inv-number" id="inv-number">#INV-001</div>
+                <div class="inv-dates">
+                  <div class="inv-date-row">
+                    <span class="inv-date-label">Issued</span>
+                    <span class="inv-date-val" id="inv-issued">—</span>
+                  </div>
+                  <div class="inv-date-row">
+                    <span class="inv-date-label">Due</span>
+                    <span class="inv-date-val" id="inv-due">—</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="inv-parties">
+              <div>
+                <div class="inv-party-label">From</div>
+                <div class="inv-party-name" id="inv-from-name">Your Business</div>
+                <div class="inv-party-info" id="inv-from-info"></div>
+              </div>
+              <div>
+                <div class="inv-party-label">Billed To</div>
+                <div class="inv-party-name" id="inv-to-name">Client Name</div>
+                <div class="inv-party-info" id="inv-to-info"></div>
+              </div>
+            </div>
+
+            <table class="inv-table">
+              <thead>
+                <tr>
+                  <th style="width:46%">Description</th>
+                  <th style="width:12%;text-align:center">Qty</th>
+                  <th style="width:20%;text-align:center">Unit Rate</th>
+                  <th style="width:22%;text-align:right">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="inv-items">
+                <tr class="inv-empty"><td colspan="4">Fill in line items on the left</td></tr>
+              </tbody>
+            </table>
+
+            <div class="inv-totals-wrap">
+              <div class="inv-totals">
+                <div class="inv-total-row">
+                  <span class="inv-total-label">Subtotal</span>
+                  <span class="inv-total-val" id="inv-subtotal">0.00</span>
+                </div>
+                <div class="inv-total-row" id="row-discount" style="display:none">
+                  <span class="inv-total-label">Discount</span>
+                  <span class="inv-total-val" id="inv-discount" style="color:#ef4444">0.00</span>
+                </div>
+                <div class="inv-total-row" id="row-vat" style="display:none">
+                  <span class="inv-total-label">VAT (7.5%)</span>
+                  <span class="inv-total-val" id="inv-vat">0.00</span>
+                </div>
+                <div class="inv-total-row" id="row-wht" style="display:none">
+                  <span class="inv-total-label">WHT (5%)</span>
+                  <span class="inv-total-val" id="inv-wht" style="color:#ef4444">0.00</span>
+                </div>
+                <div class="inv-total-divider"></div>
+                <div class="inv-grand">
+                  <span class="inv-grand-label">Total Due</span>
+                  <span class="inv-grand-val" id="inv-total">0.00</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="inv-payment" id="inv-payment" style="display:none">
+              <div class="inv-payment-title">Payment Details</div>
+              <div class="inv-payment-grid">
+                <div>
+                  <div class="inv-pay-label">Bank</div>
+                  <div class="inv-pay-val" id="inv-bank">—</div>
+                </div>
+                <div>
+                  <div class="inv-pay-label">Account Name</div>
+                  <div class="inv-pay-val" id="inv-accname">—</div>
+                </div>
+                <div>
+                  <div class="inv-pay-label">Account No.</div>
+                  <div class="inv-pay-val" id="inv-accno" style="font-family:'JetBrains Mono',monospace">—</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="inv-notes" id="inv-notes-section" style="display:none">
+              <div class="inv-notes-title">Notes</div>
+              <div class="inv-notes-text" id="inv-notes-text"></div>
+            </div>
+
+            <div class="inv-watermark" id="inv-watermark">Generated with Billo · billo.app</div>
+          </div><!-- /invoice-preview -->
+        </div><!-- /preview-panel -->
+
+      </div><!-- /view-builder -->
+
+      <!-- SETTINGS VIEW -->
+      <div class="view" id="view-settings" style="flex:1;overflow-y:auto;padding:28px 32px;">
+        <div class="page-header">
+          <div class="page-title">Settings</div>
+          <div class="page-sub">Manage your account and preferences</div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <div class="settings-section-title">Business Profile</div>
+            <div class="settings-section-sub">Default business details for new invoices</div>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Business Name</div>
+              <div class="settings-row-sub" id="setting-bizname-preview">Not set</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="newInvoice(); toast('Edit your business name in the Invoice Builder', 'info')"><i data-lucide="edit-2"></i> Edit</button>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Default Currency</div>
+              <div class="settings-row-sub">Nigerian Naira ()</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="toast('Currency settings coming soon!', 'info')">Change</button>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Invoice Number Format</div>
+              <div class="settings-row-sub">INV-001 (auto-increment)</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="toast('Format settings coming soon!', 'info')"><i data-lucide="edit-2"></i> Edit</button>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <div class="settings-section-title">Export & Branding</div>
+            <div class="settings-section-sub">Configure how invoices are exported</div>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Watermark</div>
+              <div class="settings-row-sub">Show "Generated with Billo" on all invoices</div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="setting-watermark" checked onchange="toggleWatermark(this.checked)" />
+              <div class="toggle-track"></div>
+              <div class="toggle-thumb"></div>
+            </label>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">PDF Quality</div>
+              <div class="settings-row-sub">High resolution (3x scale)</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="toast('PDF quality is set to high (3x scale)', 'info')">Configure</button>
+          </div>
+        </div>
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <div class="settings-section-title">Danger Zone</div>
+            <div class="settings-section-sub">Irreversible actions</div>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Clear All Invoices</div>
+              <div class="settings-row-sub">Permanently delete all saved invoices</div>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="confirmClearAll()">
+              <i data-lucide="trash-2"></i> Clear
+            </button>
+          </div>
+          <div class="settings-row">
+            <div>
+              <div class="settings-row-label">Clear Autosaved Draft</div>
+              <div class="settings-row-sub">Delete the locally cached draft from the Invoice Builder</div>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="clearActiveDraft()">
+              <i data-lucide="file-x"></i> Clear Draft
+            </button>
+          </div>
+        </div>
+      </div><!-- /view-settings -->
+
+    </div><!-- /main -->
+  </div><!-- /content -->
+
+  <!-- MOBILE TABS -->
+  <div id="mobile-tabs">
+    <div class="mobile-tab active" id="tab-edit" onclick="switchMobileTab('edit')">Edit</div>
+    <div class="mobile-tab" id="tab-preview" onclick="switchMobileTab('preview')">Preview</div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- DRAFT RECOVERY BANNER -->
+<div id="draft-recovery-banner">
+  <div class="recovery-icon">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+  </div>
+  <div class="recovery-body">
+    <div class="recovery-title">Unsaved draft found</div>
+    <div class="recovery-sub" id="recovery-sub-text">You have an unsaved draft from your last session.</div>
+    <div class="recovery-actions">
+      <button class="btn btn-primary btn-sm" onclick="restoreDraft()">
+        <i data-lucide="rotate-ccw"></i> Restore Draft
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="dismissRecovery()">Discard</button>
+    </div>
+  </div>
+  <button class="recovery-close" onclick="dismissRecovery()">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<!-- LOADING OVERLAY -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Generating PDF...</div>
+</div>
+
+<!-- SHARE MODAL -->
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="share-modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Share Invoice</div>
+    <div class="modal-sub">Anyone with this link can view this invoice</div>
+    <div class="share-link-box">
+      <i data-lucide="link" style="color:var(--text3);width:14px;height:14px;flex-shrink:0"></i>
+      <span id="share-url">https://billo.app/invoice/INV-001</span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="document.getElementById('modal-overlay').classList.remove('open')">Cancel</button>
+      <button class="btn btn-primary" onclick="copyShareLink()">
+        <i data-lucide="copy"></i> Copy Link
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DIALOG -->
+<div id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-icon"><i data-lucide="alert-triangle"></i></div>
+    <div class="confirm-title" id="confirm-title">Are you sure?</div>
+    <div class="confirm-sub" id="confirm-sub">This action cannot be undone.</div>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-danger" id="confirm-ok-btn" onclick="confirmAction()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// 
+// STATE
+// 
+let invoices = JSON.parse(localStorage.getItem('billo_invoices') || '[]');
+let logoDataUrl = null;
+let lineItemsData = [];
+let currentInvoiceId = null;
+let currentFilter = 'all';
+let pendingConfirmAction = null;
+
+//  DRAFT PERSISTENCE STATE 
+const DRAFT_KEY        = 'billo_active_draft';
+const DRAFT_META_KEY   = 'billo_draft_meta';
+const DRAFT_DISMISSED  = 'billo_draft_dismissed';
+let autosaveTimer      = null;
+let draftIsDirty       = false;
+let lastSavedDraftHash = null;
+
+// 
+// DRAFT PERSISTENCE ENGINE
+// 
+
+/** Snapshot the current form state into an object */
+function captureDraftSnapshot() {
+  return {
+    bizname:    document.getElementById('f-bizname')?.value    || '',
+    tagline:    document.getElementById('f-tagline')?.value    || '',
+    bizaddr:    document.getElementById('f-bizaddr')?.value    || '',
+    invno:      document.getElementById('f-invno')?.value      || '',
+    status:     document.getElementById('f-status')?.value     || '',
+    issue:      document.getElementById('f-issue')?.value      || '',
+    due:        document.getElementById('f-due')?.value        || '',
+    clientname: document.getElementById('f-clientname')?.value || '',
+    clientaddr: document.getElementById('f-clientaddr')?.value || '',
+    discount:   document.getElementById('f-discount')?.value   || '',
+    bank:       document.getElementById('f-bank')?.value       || '',
+    accname:    document.getElementById('f-accname')?.value    || '',
+    accno:      document.getElementById('f-accno')?.value      || '',
+    notes:      document.getElementById('f-notes')?.value      || '',
+    vat:        document.getElementById('f-vat')?.checked      || false,
+    wht:        document.getElementById('f-wht')?.checked      || false,
+    lineItems:  lineItemsData.map(i => ({ ...i })),
+    logo:       logoDataUrl,
+    invoiceId:  currentInvoiceId,
+    savedAt:    Date.now(),
+  };
+}
+
+/** Compute a lightweight hash to detect changes */
+function snapshotHash(snap) {
+  const { savedAt, ...rest } = snap;
+  return JSON.stringify(rest);
+}
+
+/** Check if the draft contains any meaningful data */
+function draftHasContent(snap) {
+  if (!snap) return false;
+  return !!(snap.bizname || snap.clientname || snap.invno ||
+    (snap.lineItems && snap.lineItems.some(i => i.desc || i.rate)));
+}
+
+/** Persist the draft to localStorage immediately */
+function writeDraft(snap) {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(snap));
+    const meta = {
+      savedAt:     snap.savedAt,
+      invno:       snap.invno || 'New Invoice',
+      clientname:  snap.clientname || '',
+      hasContent:  draftHasContent(snap),
+    };
+    localStorage.setItem(DRAFT_META_KEY, JSON.stringify(meta));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+/** Perform a debounced autosave */
+function scheduleDraftSave() {
+  draftIsDirty = true;
+  setDraftStatus('dirty');
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(commitDraftSave, 1200); // 1.2s debounce
+}
+
+/** Actually write the draft and update UI */
+function commitDraftSave(silent = false) {
+  clearTimeout(autosaveTimer);
+  const snap = captureDraftSnapshot();
+  const hash = snapshotHash(snap);
+
+  // Skip if nothing changed
+  if (hash === lastSavedDraftHash) {
+    setDraftStatus('saved');
+    return;
+  }
+
+  setDraftStatus('saving');
+  const ok = writeDraft(snap);
+  if (ok) {
+    lastSavedDraftHash = hash;
+    draftIsDirty = false;
+    setDraftStatus('saved');
+    if (!silent) {
+      // Only show toast for meaningful saves (not on every keystroke)
+    }
+  } else {
+    setDraftStatus('dirty');
+  }
+  document.getElementById('draft-clear-btn').style.display = draftHasContent(snap) ? '' : 'none';
+}
+
+/** Update the draft status bar UI */
+function setDraftStatus(state) {
+  const dot  = document.getElementById('draft-dot');
+  const text = document.getElementById('draft-status-text');
+  if (!dot || !text) return;
+
+  dot.className = 'draft-dot ' + state;
+  document.getElementById('draft-status-bar').className =
+    'has-content' + (state !== 'saved' && state !== 'dirty' && state !== 'saving' ? '' : '');
+
+  if (state === 'saving') {
+    text.textContent = 'Saving draft…';
+  } else if (state === 'saved') {
+    const now = new Date();
+    const t = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    text.textContent = `Draft saved at ${t}`;
+  } else if (state === 'dirty') {
+    text.textContent = 'Unsaved changes…';
+  } else {
+    text.textContent = 'No draft';
+    dot.className = 'draft-dot';
+  }
+}
+
+/** Restore a draft snapshot into the form */
+function applyDraftSnapshot(snap) {
+  setVal('f-bizname', snap.bizname);
+  setVal('f-tagline', snap.tagline);
+  setVal('f-bizaddr', snap.bizaddr);
+  setVal('f-invno',   snap.invno);
+  setVal('f-status',  snap.status);
+  setVal('f-issue',   snap.issue);
+  setVal('f-due',     snap.due);
+  setVal('f-clientname', snap.clientname);
+  setVal('f-clientaddr', snap.clientaddr);
+  setVal('f-discount',   snap.discount);
+  setVal('f-bank',    snap.bank);
+  setVal('f-accname', snap.accname);
+  setVal('f-accno',   snap.accno);
+  setVal('f-notes',   snap.notes);
+  document.getElementById('f-vat').checked = !!snap.vat;
+  document.getElementById('f-wht').checked = !!snap.wht;
+
+  lineItemsData    = (snap.lineItems || []).map(i => ({ ...i }));
+  logoDataUrl      = snap.logo || null;
+  currentInvoiceId = snap.invoiceId || null;
+
+  // Restore logo display
+  const prev = document.getElementById('logo-preview');
+  if (logoDataUrl) {
+    prev.src = logoDataUrl; prev.style.display = 'block';
+    document.getElementById('logo-placeholder').style.display = 'none';
+  } else {
+    prev.src = ''; prev.style.display = 'none';
+    document.getElementById('logo-placeholder').style.display = '';
+  }
+
+  renderLineItems();
+  livePreview();
+
+  const hash = snapshotHash(snap);
+  lastSavedDraftHash = hash;
+  draftIsDirty = false;
+  setDraftStatus('saved');
+  document.getElementById('draft-clear-btn').style.display = '';
+}
+
+/** Called when user clicks "Restore Draft" on the recovery banner */
+function restoreDraft() {
+  hideDraftRecovery();
+  try {
+    const raw  = localStorage.getItem(DRAFT_KEY);
+    if (!raw) { toast('No draft found to restore', 'error'); return; }
+    const snap = JSON.parse(raw);
+    showView('builder');
+    setTimeout(() => {
+      applyDraftSnapshot(snap);
+      toast('Draft restored successfully', 'success');
+      document.getElementById('draft-clear-btn').style.display = '';
+    }, 50);
+  } catch (e) {
+    toast('Could not restore draft', 'error');
+  }
+}
+
+/** Clear the active draft and reset status bar */
+function clearActiveDraft() {
+  openConfirm(
+    'Clear Draft?',
+    'This will delete the autosaved draft for this invoice. Your saved invoices are not affected.',
+    'Clear Draft',
+    () => {
+      localStorage.removeItem(DRAFT_KEY);
+      localStorage.removeItem(DRAFT_META_KEY);
+      lastSavedDraftHash = null;
+      draftIsDirty = false;
+      setDraftStatus('none');
+      document.getElementById('draft-clear-btn').style.display = 'none';
+      toast('Draft cleared', 'info');
+    }
+  );
+}
+
+/** Show the recovery banner with draft metadata */
+function showDraftRecovery(meta) {
+  const banner = document.getElementById('draft-recovery-banner');
+  const sub    = document.getElementById('recovery-sub-text');
+  if (!banner) return;
+  const ago  = formatTimeAgo(meta.savedAt);
+  const name = meta.invno ? `"${meta.invno}"` : 'a new invoice';
+  const client = meta.clientname ? ` for ${meta.clientname}` : '';
+  sub.textContent = `Last edited ${ago}${client ? client : ''} — ${name}.`;
+  banner.classList.add('visible');
+  setTimeout(() => lucide.createIcons(), 50);
+}
+
+function hideDraftRecovery() {
+  const banner = document.getElementById('draft-recovery-banner');
+  if (banner) banner.classList.remove('visible');
+}
+
+function dismissRecovery() {
+  hideDraftRecovery();
+  localStorage.setItem(DRAFT_DISMISSED, '1');
+}
+
+function formatTimeAgo(ts) {
+  if (!ts) return 'recently';
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1)  return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24)  return `${hrs}h ago`;
+  return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+/** Hook all form inputs for autosave */
+function hookFormForAutosave() {
+  const ids = [
+    'f-bizname','f-tagline','f-bizaddr','f-invno','f-status',
+    'f-issue','f-due','f-clientname','f-clientaddr',
+    'f-discount','f-bank','f-accname','f-accno','f-notes',
+    'f-vat','f-wht',
+  ];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const evt = (el.type === 'checkbox' || el.tagName === 'SELECT') ? 'change' : 'input';
+    el.addEventListener(evt, scheduleDraftSave);
+  });
+}
+
+// 
+// INIT
+// 
+document.addEventListener('DOMContentLoaded', () => {
+  lucide.createIcons();
+  setGreeting();
+  setDefaultDates();
+  renderDashboard();
+  updateSettingsPreview();
+  hookFormForAutosave();
+
+  // Restore saved business profile defaults
+  const defaults = JSON.parse(localStorage.getItem('billo_defaults') || '{}');
+  if (defaults.bizname) setVal('f-bizname', defaults.bizname);
+  if (defaults.tagline) setVal('f-tagline', defaults.tagline);
+  if (defaults.bizaddr) setVal('f-bizaddr', defaults.bizaddr);
+  if (defaults.bank)    setVal('f-bank',    defaults.bank);
+  if (defaults.accname) setVal('f-accname', defaults.accname);
+  if (defaults.accno)   setVal('f-accno',   defaults.accno);
+
+  if (lineItemsData.length === 0) addLineItem(true);
+  livePreview();
+
+  //  CHECK FOR UNSAVED DRAFT 
+  try {
+    const rawMeta = localStorage.getItem(DRAFT_META_KEY);
+    const dismissed = localStorage.getItem(DRAFT_DISMISSED);
+    if (rawMeta && !dismissed) {
+      const meta = JSON.parse(rawMeta);
+      if (meta.hasContent) {
+        setTimeout(() => showDraftRecovery(meta), 600);
+      }
+    }
+    // Reset dismissed flag for next session
+    localStorage.removeItem(DRAFT_DISMISSED);
+  } catch (e) { /* ignore */ }
+});
+
+function setGreeting() {
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? 'Good morning ' : hr < 17 ? 'Good afternoon ' : 'Good evening ';
+  const el = document.getElementById('greeting-text');
+  if (el) el.textContent = greet;
+}
+
+function setDefaultDates() {
+  const today = new Date().toISOString().split('T')[0];
+  const due = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  document.getElementById('f-issue').value = today;
+  document.getElementById('f-due').value = due;
+  document.getElementById('f-invno').value = nextInvoiceNumber();
+}
+
+// 
+// VIEW ROUTER
+// 
+function showView(viewName) {
+  document.querySelectorAll('.view').forEach(el => {
+    el.classList.remove('active');
+    el.style.display = '';
+  });
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+  const views = { dashboard: 'view-dashboard', builder: 'view-builder', settings: 'view-settings' };
+  const el = document.getElementById(views[viewName]);
+  if (el) {
+    el.classList.add('active');
+    if (viewName === 'settings' || viewName === 'dashboard') el.style.display = 'block';
+  }
+
+  const navMap = { dashboard: 'nav-dashboard', builder: 'nav-builder', settings: 'nav-settings' };
+  const navEl = document.getElementById(navMap[viewName]);
+  if (navEl) navEl.classList.add('active');
+
+  document.getElementById('mobile-tabs').style.display = viewName === 'builder' ? 'flex' : 'none';
+  if (viewName === 'dashboard') renderDashboard();
+  if (viewName === 'settings') updateSettingsPreview();
+
+  setTimeout(() => lucide.createIcons(), 50);
+}
+
+function switchMobileTab(tab) {
+  document.getElementById('tab-edit').classList.toggle('active', tab === 'edit');
+  document.getElementById('tab-preview').classList.toggle('active', tab === 'preview');
+  document.getElementById('form-panel').classList.toggle('mobile-hidden', tab === 'preview');
+  const prev = document.getElementById('preview-panel');
+  prev.classList.toggle('mobile-active', tab === 'preview');
+  prev.style.display = tab === 'preview' ? 'flex' : '';
+}
+
+// 
+// NEW INVOICE
+// 
+function newInvoice() {
+  currentInvoiceId = null;
+  lineItemsData = [];
+  logoDataUrl = null;
+
+  // Reset form fields
+  const ids = ['f-bizname','f-tagline','f-bizaddr','f-invno','f-clientname','f-clientaddr',
+                'f-discount','f-bank','f-accname','f-accno','f-notes'];
+  ids.forEach(id => setVal(id, ''));
+  setVal('f-status', '');
+  document.getElementById('f-vat').checked = false;
+  document.getElementById('f-wht').checked = false;
+
+  // Restore defaults
+  const defaults = JSON.parse(localStorage.getItem('billo_defaults') || '{}');
+  if (defaults.bizname) setVal('f-bizname', defaults.bizname);
+  if (defaults.tagline) setVal('f-tagline', defaults.tagline);
+  if (defaults.bizaddr) setVal('f-bizaddr', defaults.bizaddr);
+  if (defaults.bank) setVal('f-bank', defaults.bank);
+  if (defaults.accname) setVal('f-accname', defaults.accname);
+  if (defaults.accno) setVal('f-accno', defaults.accno);
+
+  // Reset logo
+  const prev = document.getElementById('logo-preview');
+  prev.src = ''; prev.style.display = 'none';
+  document.getElementById('logo-placeholder').style.display = '';
+
+  // Clear errors
+  document.querySelectorAll('.field-error.visible').forEach(e => e.classList.remove('visible'));
+  document.querySelectorAll('.error').forEach(e => e.classList.remove('error'));
+
+  // Reset draft state
+  lastSavedDraftHash = null;
+  draftIsDirty = false;
+  setDraftStatus('none');
+  document.getElementById('draft-clear-btn').style.display = 'none';
+
+  setDefaultDates();
+  addLineItem(true);
+  showView('builder');
+  livePreview();
+
+  // Begin tracking this new session immediately
+  setTimeout(() => scheduleDraftSave(), 100);
+}
+
+// 
+// RESET INVOICE
+// 
+function resetInvoice() {
+  openConfirm(
+    'Reset Invoice?',
+    'This will clear all current form fields and the autosaved draft. Your saved invoices will not be affected.',
+    'Reset',
+    () => {
+      localStorage.removeItem(DRAFT_KEY);
+      localStorage.removeItem(DRAFT_META_KEY);
+      newInvoice();
+      toast('Invoice form reset', 'info');
+    }
+  );
+}
+
+// 
+// LOGO UPLOAD
+// 
+function handleLogoUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) { toast('Logo must be under 2MB', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    logoDataUrl = e.target.result;
+    const prev = document.getElementById('logo-preview');
+    prev.src = logoDataUrl;
+    prev.style.display = 'block';
+    document.getElementById('logo-placeholder').style.display = 'none';
+    livePreview();
+    scheduleDraftSave();
+    toast('Logo uploaded', 'success');
+  };
+  reader.readAsDataURL(file);
+}
+
+// 
+// LINE ITEMS
+// 
+function addLineItem(silent = false) {
+  const id = Date.now() + Math.random();
+  lineItemsData.push({ id, desc: '', qty: 1, rate: 0 });
+  renderLineItems();
+  livePreview();
+  if (!silent) { toast('Item added', 'success'); scheduleDraftSave(); }
+}
+
+function removeLineItem(id) {
+  if (lineItemsData.length === 1) {
+    toast('At least one line item is required', 'error');
+    return;
+  }
+  lineItemsData = lineItemsData.filter(i => i.id !== id);
+  renderLineItems();
+  livePreview();
+  scheduleDraftSave();
+}
+
+function updateItem(id, field, val) {
+  const item = lineItemsData.find(i => i.id === id);
+  if (!item) return;
+  if (field === 'qty') val = Math.max(0, parseFloat(val) || 0);
+  if (field === 'rate') val = Math.max(0, parseFloat(val) || 0);
+  item[field] = val;
+  // Update the amount display inline
+  const amtEl = document.querySelector(`[data-item-id="${id}"] .line-item-amount`);
+  if (amtEl) amtEl.textContent = '' + fmt((item.qty || 0) * (item.rate || 0));
+  livePreview();
+  scheduleDraftSave();
+}
+
+function renderLineItems() {
+  const wrap = document.getElementById('line-items');
+  const empty = document.getElementById('line-items-empty');
+  wrap.innerHTML = '';
+
+  if (lineItemsData.length === 0) {
+    empty?.classList.remove('hidden');
+    return;
+  }
+  empty?.classList.add('hidden');
+
+  lineItemsData.forEach((item, idx) => {
+    const amount = (item.qty || 0) * (item.rate || 0);
+    const div = document.createElement('div');
+    div.className = 'line-item';
+    div.setAttribute('data-item-id', item.id);
+    div.innerHTML = `
+      <div class="line-item-header">
+        <span class="line-item-num">Item ${idx + 1}</span>
+        <button class="line-item-remove" onclick="removeLineItem(${item.id})" title="Remove item">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div style="margin-bottom:8px">
+        <input type="text" placeholder="Item description" value="${escHtml(item.desc)}" oninput="updateItem(${item.id},'desc',this.value)" />
+      </div>
+      <div class="line-item-row">
+        <input type="number" placeholder="Qty" value="${item.qty || ''}" min="0" step="1" oninput="updateItem(${item.id},'qty',this.value)" style="font-family:'JetBrains Mono',monospace" />
+        <input type="number" placeholder="Rate" value="${item.rate || ''}" min="0" step="0.01" oninput="updateItem(${item.id},'rate',this.value)" style="font-family:'JetBrains Mono',monospace" />
+        <div class="line-item-amount">${fmt(amount)}</div>
+      </div>
+    `;
+    wrap.appendChild(div);
+  });
+  setTimeout(() => lucide.createIcons(), 30);
+}
+
+// 
+// CALCULATIONS
+// 
+function calcTotals() {
+  const subtotal = lineItemsData.reduce((s, i) => s + (i.qty || 0) * (i.rate || 0), 0);
+  const discount = Math.max(0, parseFloat(v('f-discount')) || 0);
+  const afterDiscount = Math.max(0, subtotal - discount);
+  const vatOn = document.getElementById('f-vat').checked;
+  const whtOn = document.getElementById('f-wht').checked;
+  const vat = vatOn ? afterDiscount * 0.075 : 0;
+  const wht = whtOn ? afterDiscount * 0.05 : 0;
+  const total = afterDiscount + vat - wht;
+  return { subtotal, discount, afterDiscount, vat, wht, total, vatOn, whtOn };
+}
+
+// 
+// LIVE PREVIEW
+// 
+function livePreview() {
+  const biz = v('f-bizname') || 'Your Business';
+  const tag = v('f-tagline');
+  const addr = v('f-bizaddr');
+  const invno = v('f-invno') || 'INV-001';
+  const issue = v('f-issue');
+  const due = v('f-due');
+  const client = v('f-clientname') || 'Client Name';
+  const clientAddr = v('f-clientaddr');
+  const status = v('f-status');
+  const bank = v('f-bank');
+  const accname = v('f-accname');
+  const accno = v('f-accno');
+  const notes = v('f-notes');
+
+  // Basic fields
+  set('inv-brand', biz);
+  set('inv-tagline', tag);
+  set('inv-address', addr);
+  set('inv-from-name', biz);
+  const fromInfo = [tag, addr].filter(Boolean).join('\n');
+  set('inv-from-info', fromInfo);
+  set('inv-number', '#' + invno);
+  set('inv-issued', fmtDate(issue));
+  set('inv-due', fmtDate(due));
+  set('inv-to-name', client);
+  set('inv-to-info', clientAddr);
+
+  // Logo
+  const invLogo = document.getElementById('inv-logo');
+  if (logoDataUrl) {
+    invLogo.src = logoDataUrl;
+    invLogo.style.display = 'block';
+  } else {
+    invLogo.style.display = 'none';
+  }
+
+  // Status pill
+  const statusBar = document.getElementById('inv-status-bar');
+  if (status) {
+    const labels = { draft: 'Draft', sent: 'Sent', due: 'Due', paid: 'Paid' };
+    const cls = { draft: 'inv-status-draft', sent: 'inv-status-sent', due: 'inv-status-due', paid: 'inv-status-paid' };
+    statusBar.innerHTML = `<span class="inv-status-pill ${cls[status]}">${labels[status]}</span>`;
+    statusBar.style.display = 'flex';
+  } else {
+    statusBar.innerHTML = ''; statusBar.style.display = 'none';
+  }
+
+  // Line items
+  const tbody = document.getElementById('inv-items');
+  tbody.innerHTML = '';
+  const filledItems = lineItemsData.filter(i => i.desc || i.rate);
+  if (filledItems.length === 0) {
+    tbody.innerHTML = '<tr class="inv-empty"><td colspan="4">Fill in line items on the left</td></tr>';
+  } else {
+    filledItems.forEach(item => {
+      const amt = (item.qty || 0) * (item.rate || 0);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><div class="inv-desc">${item.desc || '<span style="color:#ccc">—</span>'}</div></td>
+        <td class="inv-qty-rate" style="text-align:center">${item.qty || 0}</td>
+        <td class="inv-qty-rate" style="text-align:center">${fmt(item.rate || 0)}</td>
+        <td class="inv-amount">${fmt(amt)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Totals
+  const { subtotal, discount, vat, wht, total, vatOn, whtOn } = calcTotals();
+  set('inv-subtotal', '' + fmt(subtotal));
+  set('inv-discount', '' + fmt(discount));
+  set('inv-vat', '' + fmt(vat));
+  set('inv-wht', '' + fmt(wht));
+  set('inv-total', '' + fmt(total));
+  show('row-discount', discount > 0);
+  show('row-vat', vatOn);
+  show('row-wht', whtOn);
+
+  // Bank details
+  show('inv-payment', !!(bank || accname || accno));
+  set('inv-bank', bank || '—');
+  set('inv-accname', accname || '—');
+  set('inv-accno', accno || '—');
+
+  // Notes
+  show('inv-notes-section', !!notes);
+  set('inv-notes-text', notes);
+
+  // Share URL
+  document.getElementById('share-url').textContent = `https://billo.app/invoice/${invno}`;
+}
+
+// 
+// FORM VALIDATION
+// 
+function validateForm() {
+  let valid = true;
+  const required = [
+    { id: 'f-bizname', err: 'err-bizname', msg: 'Business name is required' },
+    { id: 'f-invno', err: 'err-invno', msg: 'Invoice number is required' },
+    { id: 'f-clientname', err: 'err-clientname', msg: 'Client name is required' },
+  ];
+
+  required.forEach(({ id, err, msg }) => {
+    const el = document.getElementById(id);
+    const errEl = document.getElementById(err);
+    if (!el.value.trim()) {
+      el.classList.add('error');
+      if (errEl) { errEl.textContent = msg; errEl.classList.add('visible'); }
+      valid = false;
+    } else {
+      el.classList.remove('error');
+      if (errEl) errEl.classList.remove('visible');
+    }
+  });
+
+  if (lineItemsData.length === 0) {
+    toast('Add at least one line item', 'error');
+    valid = false;
+  }
+
+  const hasEmptyItems = lineItemsData.some(i => !i.desc.trim());
+  if (hasEmptyItems) {
+    toast('All line items must have a description', 'error');
+    valid = false;
+  }
+
+  if (!valid) {
+    // Scroll to first error
+    const firstErr = document.querySelector('.error');
+    if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  return valid;
+}
+
+function clearError(fieldId) {
+  const el = document.getElementById(fieldId);
+  if (el) el.classList.remove('error');
+  const errId = fieldId.replace('f-', 'err-');
+  const errEl = document.getElementById(errId);
+  if (errEl) errEl.classList.remove('visible');
+}
+
+// 
+// SAVE INVOICE
+// 
+function saveInvoice(status) {
+  if (!validateForm()) return;
+
+  const { subtotal, discount, vat, wht, total, vatOn, whtOn } = calcTotals();
+  const invno = v('f-invno') || nextInvoiceNumber();
+  const finalStatus = status || v('f-status') || 'draft';
+
+  const inv = {
+    id: currentInvoiceId || Date.now(),
+    invoiceNumber: invno,
+    clientName: v('f-clientname') || 'Unknown Client',
+    businessName: v('f-bizname'),
+    status: finalStatus,
+    subtotal, total, discount, vatOn, whtOn,
+    vat, wht,
+    items: lineItemsData.map(i => ({ ...i })),
+    issueDate: v('f-issue'),
+    dueDate: v('f-due'),
+    bank: v('f-bank'),
+    accname: v('f-accname'),
+    accno: v('f-accno'),
+    notes: v('f-notes'),
+    bizAddr: v('f-bizaddr'),
+    tagline: v('f-tagline'),
+    clientAddr: v('f-clientaddr'),
+    logo: logoDataUrl,
+    createdAt: new Date().toISOString(),
+  };
+
+  const idx = invoices.findIndex(i => i.id === inv.id);
+  if (idx >= 0) invoices[idx] = inv;
+  else invoices.push(inv);
+  currentInvoiceId = inv.id;
+
+  persistInvoices();
+  updateBadges();
+
+  // Auto-save defaults
+  const defaults = {
+    bizname: v('f-bizname'),
+    tagline: v('f-tagline'),
+    bizaddr: v('f-bizaddr'),
+    bank: v('f-bank'),
+    accname: v('f-accname'),
+    accno: v('f-accno'),
+  };
+  localStorage.setItem('billo_defaults', JSON.stringify(defaults));
+
+  // Clear the draft since we've properly saved
+  localStorage.removeItem(DRAFT_KEY);
+  localStorage.removeItem(DRAFT_META_KEY);
+  lastSavedDraftHash = null;
+  draftIsDirty = false;
+  document.getElementById('draft-clear-btn').style.display = 'none';
+  setDraftStatus('none');
+  document.getElementById('draft-status-text').textContent = 'Saved to invoices ';
+
+  toast(`Invoice saved as "${finalStatus}"`, 'success');
+  updateSettingsPreview();
+}
+
+// 
+// DASHBOARD
+// 
+function renderDashboard() {
+  updateBadges();
+  const paid = invoices.filter(i => i.status === 'paid');
+  const outstanding = invoices.filter(i => ['due', 'sent'].includes(i.status));
+  const thisMonth = new Date().getMonth();
+  const thisYear = new Date().getFullYear();
+  const sentThisMonth = invoices.filter(i => {
+    if (!i.createdAt) return false;
+    const d = new Date(i.createdAt);
+    return d.getMonth() === thisMonth && d.getFullYear() === thisYear && i.status === 'sent';
+  });
+
+  set('stat-total', '' + fmtShort(paid.reduce((s, i) => s + i.total, 0)));
+  set('stat-outstanding', '' + fmtShort(outstanding.reduce((s, i) => s + i.total, 0)));
+  set('stat-sent', sentThisMonth.length);
+  set('stat-paid-count', paid.length);
+
+  renderInvoiceTable(currentFilter);
+  setTimeout(() => lucide.createIcons(), 50);
+}
+
+function renderInvoiceTable(filter) {
+  const search = document.getElementById('search-input')?.value?.toLowerCase() || '';
+  let list = [...invoices].reverse();
+
+  if (filter && filter !== 'all') list = list.filter(i => i.status === filter);
+  if (search) list = list.filter(i =>
+    i.invoiceNumber?.toLowerCase().includes(search) ||
+    i.clientName?.toLowerCase().includes(search) ||
+    i.businessName?.toLowerCase().includes(search)
+  );
+
+  const tbody = document.getElementById('invoice-tbody');
+  const empty = document.getElementById('empty-state');
+  const tableEl = document.getElementById('invoice-table');
+
+  if (!list.length) {
+    tableEl.style.display = 'none';
+    empty?.classList.remove('hidden');
+  } else {
+    tableEl.style.display = '';
+    empty?.classList.add('hidden');
+    tbody.innerHTML = list.map(inv => `
+      <tr onclick="openInvoice(${inv.id})" style="cursor:pointer">
+        <td class="mono font-semibold" style="color:var(--text)">${inv.invoiceNumber}</td>
+        <td style="color:var(--text)">${inv.clientName}</td>
+        <td class="mono" style="color:var(--text)">${fmt(inv.total)}</td>
+        <td><span class="status-badge status-${inv.status}">${inv.status}</span></td>
+        <td class="text-dim">${fmtDate(inv.issueDate)}</td>
+        <td>
+          <div style="display:flex;gap:4px">
+            <button class="btn btn-icon btn-sm" onclick="event.stopPropagation();duplicateInvoice(${inv.id})" title="Duplicate">
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+            <button class="btn btn-icon btn-sm" onclick="event.stopPropagation();confirmDelete(${inv.id})" title="Delete" style="color:var(--text3)">
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+  setTimeout(() => lucide.createIcons(), 30);
+}
+
+function filterByStatus(status) {
+  currentFilter = status;
+  document.querySelectorAll('.filter-chips .chip').forEach(c => {
+    const match = c.textContent.toLowerCase() === status || (status === 'all' && c.textContent === 'All');
+    c.classList.toggle('active', match);
+  });
+  renderInvoiceTable(status);
+}
+
+function filterInvoices() { renderInvoiceTable(currentFilter); }
+
+function updateBadges() {
+  ['draft', 'sent', 'due', 'paid'].forEach(s => {
+    const count = invoices.filter(i => i.status === s).length;
+    const el = document.getElementById('badge-' + s);
+    if (el) el.textContent = count;
+  });
+}
+
+// 
+// OPEN / EDIT INVOICE
+// 
+function openInvoice(id) {
+  const inv = invoices.find(i => i.id === id);
+  if (!inv) return;
+
+  currentInvoiceId = id;
+  lineItemsData = (inv.items || []).map(i => ({ ...i }));
+  logoDataUrl = inv.logo || null;
+
+  setVal('f-bizname', inv.businessName);
+  setVal('f-tagline', inv.tagline);
+  setVal('f-bizaddr', inv.bizAddr);
+  setVal('f-invno', inv.invoiceNumber);
+  setVal('f-status', inv.status);
+  setVal('f-issue', inv.issueDate);
+  setVal('f-due', inv.dueDate);
+  setVal('f-clientname', inv.clientName);
+  setVal('f-clientaddr', inv.clientAddr);
+  setVal('f-discount', inv.discount || '');
+  setVal('f-bank', inv.bank);
+  setVal('f-accname', inv.accname);
+  setVal('f-accno', inv.accno);
+  setVal('f-notes', inv.notes);
+  document.getElementById('f-vat').checked = inv.vatOn;
+  document.getElementById('f-wht').checked = inv.whtOn;
+
+  const prev = document.getElementById('logo-preview');
+  if (inv.logo) {
+    logoDataUrl = inv.logo;
+    prev.src = inv.logo; prev.style.display = 'block';
+    document.getElementById('logo-placeholder').style.display = 'none';
+  } else {
+    prev.src = ''; prev.style.display = 'none';
+    document.getElementById('logo-placeholder').style.display = '';
+  }
+
+  // Clear errors
+  document.querySelectorAll('.field-error.visible').forEach(e => e.classList.remove('visible'));
+  document.querySelectorAll('.error').forEach(e => e.classList.remove('error'));
+
+  // Reset draft tracking for this invoice
+  lastSavedDraftHash = null;
+  draftIsDirty = false;
+  setDraftStatus('none');
+  document.getElementById('draft-clear-btn').style.display = 'none';
+
+  renderLineItems();
+  showView('builder');
+  livePreview();
+
+  // Start autosave tracking for edits to existing invoice
+  setTimeout(() => {
+    const snap = captureDraftSnapshot();
+    lastSavedDraftHash = snapshotHash(snap);
+  }, 100);
+}
+
+// 
+// DUPLICATE INVOICE
+// 
+function duplicateInvoice(id) {
+  const inv = invoices.find(i => i.id === id);
+  if (!inv) return;
+  const dup = {
+    ...inv,
+    id: Date.now(),
+    invoiceNumber: nextInvoiceNumber(),
+    status: 'draft',
+    createdAt: new Date().toISOString()
+  };
+  invoices.push(dup);
+  persistInvoices();
+  renderDashboard();
+  toast(`Duplicated as ${dup.invoiceNumber}`, 'success');
+}
+
+// 
+// DELETE INVOICE
+// 
+function confirmDelete(id) {
+  const inv = invoices.find(i => i.id === id);
+  openConfirm(
+    'Delete Invoice?',
+    `Invoice ${inv?.invoiceNumber} will be permanently deleted. This cannot be undone.`,
+    'Delete',
+    () => deleteInvoice(id)
+  );
+}
+
+function deleteInvoice(id) {
+  invoices = invoices.filter(i => i.id !== id);
+  persistInvoices();
+  renderDashboard();
+  toast('Invoice deleted', 'info');
+}
+
+function confirmClearAll() {
+  openConfirm(
+    'Clear All Invoices?',
+    'This will permanently delete all your invoices. This action cannot be undone.',
+    'Clear All',
+    () => {
+      invoices = [];
+      persistInvoices();
+      renderDashboard();
+      toast('All invoices cleared', 'info');
+    }
+  );
+}
+
+// 
+// SETTINGS
+// 
+function updateSettingsPreview() {
+  const defaults = JSON.parse(localStorage.getItem('billo_defaults') || '{}');
+  const el = document.getElementById('setting-bizname-preview');
+  if (el) el.textContent = defaults.bizname || 'Not set';
+}
+
+function toggleWatermark(show) {
+  const el = document.getElementById('inv-watermark');
+  if (el) el.style.display = show ? '' : 'none';
+  toast(show ? 'Watermark enabled' : 'Watermark disabled', 'info');
+}
+
+// 
+// EXPORT
+// 
+async function exportPDF() {
+  showLoading('Generating PDF...');
+  const el = document.getElementById('invoice-preview');
+  const invno = v('f-invno') || 'invoice';
+  const opt = {
+    margin: 0,
+    filename: invno + '.pdf',
+    image: { type: 'jpeg', quality: 1 },
+    html2canvas: { scale: 3, useCORS: true, logging: false, backgroundColor: '#ffffff' },
+    jsPDF: { unit: 'px', format: [794, 1123], orientation: 'portrait' }
+  };
+  try {
+    await html2pdf().set(opt).from(el).save();
+    hideLoading();
+    toast('PDF downloaded!', 'success');
+  } catch (e) {
+    hideLoading();
+    toast('Export failed. Please try again.', 'error');
+  }
+}
+
+async function exportImage() {
+  showLoading('Generating image...');
+  const el = document.getElementById('invoice-preview');
+  const invno = v('f-invno') || 'invoice';
+  try {
+    const canvas = await html2canvas(el, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
+    const link = document.createElement('a');
+    link.download = invno + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    hideLoading();
+    toast('Image downloaded!', 'success');
+  } catch (e) {
+    hideLoading();
+    toast('Export failed. Please try again.', 'error');
+  }
+}
+
+function printInvoice() {
+  const content = document.getElementById('invoice-preview').outerHTML;
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html><head>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+    <style>
+      *{box-sizing:border-box;margin:0;padding:0}
+      body{font-family:'Manrope',sans-serif;background:#fff;color:#0c0c0e;font-size:14px}
+      #invoice-preview{width:794px;min-height:1123px;background:#fff;padding:60px 56px;position:relative;font-family:'Manrope',sans-serif;color:#0c0c0e}
+      .mono{font-family:'JetBrains Mono',monospace}
+      .inv-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:48px}
+      .inv-brand{font-size:20px;font-weight:800;color:#0c0c0e;letter-spacing:-0.5px}
+      .inv-tagline,.inv-address{font-size:12px;color:#555;line-height:1.7;white-space:pre-wrap}
+      .inv-tagline{color:#888}
+      .inv-meta{text-align:right}
+      .inv-title{font-size:32px;font-weight:800;letter-spacing:-1.5px}
+      .inv-number{font-family:'JetBrains Mono',monospace;font-size:13px;color:#888;margin-top:4px}
+      .inv-dates{margin-top:12px}
+      .inv-date-row{display:flex;justify-content:flex-end;gap:16px;font-size:12px;color:#555;margin-top:4px}
+      .inv-date-label{color:#aaa}.inv-date-val{font-family:'JetBrains Mono',monospace}
+      .inv-parties{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-bottom:40px;padding:24px;background:#f8f8fa;border-radius:8px}
+      .inv-party-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#aaa;margin-bottom:8px}
+      .inv-party-name{font-size:15px;font-weight:700;color:#0c0c0e}
+      .inv-party-info{font-size:12px;color:#666;line-height:1.7;margin-top:4px;white-space:pre-wrap}
+      .inv-table{width:100%;border-collapse:collapse}
+      .inv-table th{text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#aaa;padding:0 12px 10px;border-bottom:1px solid #e8e8ec}
+      .inv-table th:last-child{text-align:right}
+      .inv-table td{padding:14px 12px;font-size:13px;color:#333;border-bottom:1px solid #f0f0f4;vertical-align:top}
+      .inv-desc{font-weight:500;color:#0c0c0e}
+      .inv-qty-rate{font-family:'JetBrains Mono',monospace;font-size:12px;text-align:center}
+      .inv-amount{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;text-align:right;color:#0c0c0e}
+      .inv-totals-wrap{display:flex;justify-content:flex-end;margin-top:24px}
+      .inv-totals{width:280px}
+      .inv-total-row{display:flex;justify-content:space-between;padding:7px 0;font-size:13px}
+      .inv-total-label{color:#777}.inv-total-val{font-family:'JetBrains Mono',monospace;color:#333}
+      .inv-total-divider{height:1px;background:#e8e8ec;margin:8px 0}
+      .inv-grand{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#0c0c0e;border-radius:8px;margin-top:8px}
+      .inv-grand-label{color:#fff;font-size:13px;font-weight:600}
+      .inv-grand-val{font-family:'JetBrains Mono',monospace;color:#fff;font-size:18px;font-weight:700;letter-spacing:-0.5px}
+      .inv-payment{margin-top:40px;padding:20px 24px;border:1px solid #e8e8ec;border-radius:8px}
+      .inv-payment-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#aaa;margin-bottom:12px}
+      .inv-payment-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+      .inv-pay-label{font-size:11px;color:#aaa;margin-bottom:3px}
+      .inv-pay-val{font-size:13px;font-weight:600;color:#0c0c0e}
+      .inv-notes{margin-top:24px}
+      .inv-notes-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#aaa;margin-bottom:8px}
+      .inv-notes-text{font-size:12px;color:#666;line-height:1.7}
+      .inv-watermark{position:absolute;bottom:28px;left:0;right:0;text-align:center;font-size:11px;color:#ccc;font-weight:500}
+      .inv-status-bar{display:flex;align-items:center;gap:8px;margin-bottom:24px}
+      .inv-status-pill{padding:4px 12px;border-radius:99px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px}
+      .inv-status-draft{background:#f0f0f4;color:#aaa}.inv-status-due{background:#fff8eb;color:#b45309}
+      .inv-status-paid{background:#f0fdf4;color:#15803d}.inv-status-sent{background:#eff6ff;color:#1d4ed8}
+      .inv-logo{width:64px;height:64px;object-fit:contain}
+    </style>
+<style>
+body{
+  padding: 25px;
+}
+.title {
+	color: #5C6AC4;
+}
+</style></head><body>${content}<script>
+function showTime() {
+	document.getElementById('currentTime').innerHTML = new Date().toUTCString();
+}
+showTime();
+setInterval(function () {
+	showTime();
+}, 1000);
+</script></body></html>`);
+  win.document.close();
+  setTimeout(() =&gt; { win.print(); win.close(); }, 500);
+}
+
+// 
+// SHARE MODAL
+// 
+function showShareModal() {
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() =&gt; lucide.createIcons(), 50);
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) {
+    document.getElementById('modal-overlay').classList.remove('open');
+  }
+}
+
+function copyShareLink() {
+  const url = document.getElementById('share-url').textContent;
+  navigator.clipboard.writeText(url).then(() =&gt; {
+    document.getElementById('modal-overlay').classList.remove('open');
+    toast('Link copied to clipboard!', 'success');
+  }).catch(() =&gt; {
+    toast('Could not copy link', 'error');
+  });
+}
+
+// 
+// CONFIRM DIALOG
+// 
+function openConfirm(title, sub, okLabel, action) {
+  pendingConfirmAction = action;
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-sub').textContent = sub;
+  document.getElementById('confirm-ok-btn').textContent = okLabel;
+  document.getElementById('confirm-overlay').classList.add('open');
+  setTimeout(() =&gt; lucide.createIcons(), 50);
+}
+
+function closeConfirm() {
+  document.getElementById('confirm-overlay').classList.remove('open');
+  pendingConfirmAction = null;
+}
+
+function confirmAction() {
+  if (pendingConfirmAction) pendingConfirmAction();
+  closeConfirm();
+}
+
+// 
+// LOADING OVERLAY
+// 
+function showLoading(msg = 'Loading...') {
+  document.getElementById('loading-text').textContent = msg;
+  document.getElementById('loading-overlay').classList.add('show');
+}
+function hideLoading() {
+  document.getElementById('loading-overlay').classList.remove('show');
+}
+
+// 
+// TOAST NOTIFICATIONS
+// 
+function toast(msg, type = 'info') {
+  const icons = { success: 'check-circle', error: 'alert-circle', info: 'info' };
+  const container = document.getElementById('toast-container');
+  const div = document.createElement('div');
+  div.className = `toast ${type}`;
+  div.innerHTML = `<i data-lucide="${icons[type]}"></i><span>${msg}</span>`;
+  container.appendChild(div);
+  setTimeout(() =&gt; lucide.createIcons(), 30);
+  setTimeout(() =&gt; {
+    div.style.animation = 'slideOut 0.2s ease forwards';
+    setTimeout(() =&gt; div.remove(), 200);
+  }, 3000);
+}
+
+// 
+// UTILITY FUNCTIONS
+// 
+function v(id) { return document.getElementById(id)?.value?.trim() || ''; }
+
+function set(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.value = val || '';
+}
+
+function show(id, cond) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = cond ? '' : 'none';
+}
+
+function fmt(n) {
+  return Number(n).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtShort(n) {
+  if (n &gt;= 1000000) return (n / 1000000).toFixed(1) + 'M';
+  if (n &gt;= 1000) return (n / 1000).toFixed(1) + 'K';
+  return fmt(n);
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function nextInvoiceNumber() {
+  return 'INV-' + String(invoices.length + 1).padStart(3, '0');
+}
+
+function persistInvoices() {
+  try {
+    localStorage.setItem('billo_invoices', JSON.stringify(invoices));
+  } catch (e) {
+    toast('Storage limit reached. Some data may not be saved.', 'error');
+  }
+}
+
+function escHtml(str) {
+  return String(str).replace(/&amp;/g, '&amp;').replace(//g, '&gt;').replace(/"/g, '"');
+}
+
+// 
+// AUTOSAVE — Page visibility + beforeunload safety net
+// 
+document.addEventListener('visibilitychange', () =&gt; {
+  if (document.visibilityState === 'hidden' &amp;&amp; draftIsDirty) {
+    commitDraftSave(true);
+  }
+});
+
+window.addEventListener('beforeunload', () =&gt; {
+  if (draftIsDirty) commitDraftSave(true);
+});
+
+// Init badge update
+updateBadges();
+
+// 
+// FIREBASE AUTH INTEGRATION
+// 
+
+//  AUTH STATE HANDLER 
+window.handleAuthStateChange = function(user) {
+  const gate = document.getElementById('auth-gate');
+  const authScreen = document.getElementById('auth-screen');
+  const appEl = document.getElementById('app');
+
+  if (user) {
+    // Signed in — show app
+    gate.style.display = 'none';
+    authScreen.classList.remove('visible');
+    appEl.style.display = 'flex';
+    updateUserUI(user);
+    toast(`Welcome back, ${user.displayName || user.email.split('@')[0]}! `, 'success');
+  } else {
+    // Signed out — show auth screen
+    gate.style.display = 'none';
+    authScreen.classList.add('visible');
+    appEl.style.display = 'none';
+    showAuthPage('login');
+  }
+};
+
+//  UPDATE USER UI (avatar, name, dropdown) 
+function updateUserUI(user) {
+  const initial = (user.displayName || user.email || '?')[0].toUpperCase();
+  const avatarEl = document.getElementById('topbar-avatar');
+  const initialEl = document.getElementById('topbar-avatar-initial');
+  const usernameEl = document.getElementById('topbar-username');
+  const dropName = document.getElementById('dropdown-name');
+  const dropEmail = document.getElementById('dropdown-email');
+
+  if (user.photoURL) {
+    avatarEl.innerHTML = `<img alt="avatar" referrerpolicy="no-referrer" src="${user.photoURL}"/>`;
+  } else {
+    avatarEl.innerHTML = `<span id="topbar-avatar-initial">${initial}</span>`;
+  }
+
+  const displayName = user.displayName || user.email.split('@')[0];
+  if (usernameEl) usernameEl.textContent = displayName;
+  if (dropName) dropName.textContent = user.displayName || displayName;
+  if (dropEmail) dropEmail.textContent = user.email || '';
+
+  // Also update greeting
+  const greetEl = document.getElementById('greeting-text');
+  if (greetEl) {
+    const hr = new Date().getHours();
+    const greet = hr &lt; 12 ? 'Good morning' : hr &lt; 17 ? 'Good afternoon' : 'Good evening';
+    greetEl.textContent = `${greet}, ${displayName.split(' ')[0]} `;
+  }
+}
+
+//  USER DROPDOWN TOGGLE 
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  document.getElementById('user-menu-wrap').classList.toggle('open');
+}
+function closeUserMenu() {
+  document.getElementById('user-menu-wrap').classList.remove('open');
+}
+document.addEventListener('click', () =&gt; closeUserMenu());
+
+//  AUTH PAGE SWITCHER 
+function showAuthPage(page) {
+  document.getElementById('auth-login-form').style.display  = page === 'login'  ? '' : 'none';
+  document.getElementById('auth-signup-form').style.display = page === 'signup' ? '' : 'none';
+  document.getElementById('auth-reset-form').style.display  = page === 'reset'  ? '' : 'none';
+  // Clear errors on switch
+  ['login-error','signup-error','reset-error'].forEach(id =&gt; {
+    document.getElementById(id)?.classList.remove('visible');
+  });
+  document.getElementById('reset-success') &amp;&amp; (document.getElementById('reset-success').style.display = 'none');
+}
+
+//  SHOW AUTH ERROR 
+function showAuthError(formPrefix, msg) {
+  const errEl = document.getElementById(`${formPrefix}-error`);
+  const txtEl = document.getElementById(`${formPrefix}-error-text`);
+  if (errEl &amp;&amp; txtEl) { txtEl.textContent = msg; errEl.classList.add('visible'); }
+}
+
+//  FIREBASE ERROR  HUMAN MESSAGE 
+function firebaseErrMsg(code) {
+  const map = {
+    'auth/user-not-found':        'No account found with this email.',
+    'auth/wrong-password':        'Incorrect password. Please try again.',
+    'auth/invalid-email':         'Please enter a valid email address.',
+    'auth/email-already-in-use':  'An account with this email already exists.',
+    'auth/weak-password':         'Password must be at least 6 characters.',
+    'auth/too-many-requests':     'Too many attempts. Please try again later.',
+    'auth/network-request-failed':'Network error. Check your connection.',
+    'auth/popup-closed-by-user':  'Sign-in popup was closed. Please try again.',
+    'auth/cancelled-popup-request': 'Sign-in was cancelled.',
+    'auth/invalid-credential':    'Invalid email or password. Please try again.',
+    'auth/operation-not-allowed': 'This sign-in method is not enabled.',
+  };
+  return map[code] || 'Something went wrong. Please try again.';
+}
+
+//  SET BUTTON LOADING STATE 
+function setAuthBtnLoading(btnId, textId, loading, label) {
+  const btn = document.getElementById(btnId);
+  const txt = document.getElementById(textId);
+  if (!btn || !txt) return;
+  btn.disabled = loading;
+  txt.innerHTML = loading
+    ? `<div class="auth-spinner"></div>`
+    : label;
+}
+
+//  LOGIN 
+async function authLogin() {
+  const { auth, signInWithEmailAndPassword } = window._billoAuth;
+  const email = document.getElementById('login-email').value.trim();
+  const pw    = document.getElementById('login-password').value;
+  document.getElementById('login-error').classList.remove('visible');
+
+  if (!email || !pw) { showAuthError('login', 'Please fill in all fields.'); return; }
+
+  setAuthBtnLoading('login-btn','login-btn-text', true);
+  try {
+    await signInWithEmailAndPassword(auth, email, pw);
+    // Auth state observer handles redirect
+  } catch (err) {
+    showAuthError('login', firebaseErrMsg(err.code));
+    setAuthBtnLoading('login-btn','login-btn-text', false, 'Sign in');
+  }
+}
+
+//  SIGNUP 
+async function authSignup() {
+  const { auth, createUserWithEmailAndPassword, updateProfile } = window._billoAuth;
+  const name  = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const pw    = document.getElementById('signup-password').value;
+  document.getElementById('signup-error').classList.remove('visible');
+
+  if (!name)  { showAuthError('signup', 'Please enter your full name.'); return; }
+  if (!email) { showAuthError('signup', 'Please enter your email address.'); return; }
+  if (pw.length &lt; 6) { showAuthError('signup', 'Password must be at least 6 characters.'); return; }
+
+  setAuthBtnLoading('signup-btn','signup-btn-text', true);
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pw);
+    await updateProfile(cred.user, { displayName: name });
+    // Refresh the user object so display name is available
+    window._billoCurrentUser = cred.user;
+  } catch (err) {
+    showAuthError('signup', firebaseErrMsg(err.code));
+    setAuthBtnLoading('signup-btn','signup-btn-text', false, 'Create account');
+  }
+}
+
+//  GOOGLE SIGN-IN 
+async function authWithGoogle() {
+  const { auth, gProvider, signInWithPopup } = window._billoAuth;
+  try {
+    await signInWithPopup(auth, gProvider);
+  } catch (err) {
+    if (err.code !== 'auth/cancelled-popup-request' &amp;&amp; err.code !== 'auth/popup-closed-by-user') {
+      toast(firebaseErrMsg(err.code), 'error');
+    }
+  }
+}
+
+//  PASSWORD RESET 
+async function authReset() {
+  const { auth, sendPasswordResetEmail } = window._billoAuth;
+  const email = document.getElementById('reset-email').value.trim();
+  document.getElementById('reset-error').classList.remove('visible');
+  document.getElementById('reset-success').style.display = 'none';
+
+  if (!email) { showAuthError('reset', 'Please enter your email address.'); return; }
+
+  setAuthBtnLoading('reset-btn','reset-btn-text', true);
+  try {
+    await sendPasswordResetEmail(auth, email);
+    document.getElementById('reset-success').style.display = 'block';
+    setAuthBtnLoading('reset-btn','reset-btn-text', false, 'Send reset link');
+  } catch (err) {
+    showAuthError('reset', firebaseErrMsg(err.code));
+    setAuthBtnLoading('reset-btn','reset-btn-text', false, 'Send reset link');
+  }
+}
+
+//  LOGOUT 
+async function authLogout() {
+  const { auth, signOut } = window._billoAuth;
+  closeUserMenu();
+  try {
+    await signOut(auth);
+    toast('Signed out. See you soon!', 'info');
+  } catch (err) {
+    toast('Sign out failed. Please try again.', 'error');
+  }
+}
+
+//  PASSWORD VISIBILITY TOGGLE 
+function togglePwVis(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isHidden = input.type === 'password';
+  input.type = isHidden ? 'text' : 'password';
+  btn.innerHTML = isHidden
+    ? `<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" x2="23" y1="1" y2="23"></line></svg>`
+    : `<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+}
+
+//  PASSWORD STRENGTH METER 
+function checkPwStrength(pw) {
+  const wrap = document.getElementById('pw-strength-wrap');
+  const fill = document.getElementById('pw-strength-fill');
+  const label = document.getElementById('pw-strength-label');
+  if (!pw) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  let score = 0;
+  if (pw.length &gt;= 8)  score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  fill.className = 'pw-strength-fill';
+  if (score &lt;= 1)      { fill.classList.add('weak');   label.textContent = 'Weak'; label.style.color = 'var(--red)'; }
+  else if (score &lt;= 2) { fill.classList.add('fair');   label.textContent = 'Fair'; label.style.color = 'var(--amber)'; }
+  else                 { fill.classList.add('strong'); label.textContent = 'Strong'; label.style.color = 'var(--green)'; }
+}
+
+//  HIDE APP UNTIL AUTH RESOLVES 
+// On first paint, keep auth-gate visible; Firebase observer hides it
+document.addEventListener('DOMContentLoaded', () =&gt; {
+  document.getElementById('app').style.display = 'none';
+  // Fallback: if Firebase SDK fails to load, show login after 5s
+  setTimeout(() =&gt; {
+    if (!window._billoAuth) {
+      document.getElementById('auth-gate').style.display = 'none';
+      document.getElementById('auth-screen').classList.add('visible');
+    }
+  }, 5000);
+});
+
+
+
